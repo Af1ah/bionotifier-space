@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type {
   AccessLog,
-  AdmsOperation,
+  DeviceOperation,
   Booking,
   CommandState,
   DemoState,
@@ -222,10 +222,10 @@ export function createPublicBooking(input: {
   return booking;
 }
 
-/** Queues an ADMS command with Idempotency-Key deduplication */
+/** Queues a device command with Idempotency-Key deduplication */
 export function queueSimulatedCommand(input: {
   deviceId: string;
-  operation: AdmsOperation;
+  operation: DeviceOperation;
   reason: string;
   targetPin?: string;
   parameters?: Record<string, string>;

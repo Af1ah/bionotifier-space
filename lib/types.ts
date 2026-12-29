@@ -41,6 +41,10 @@ export type AdmsOperation =
   | "block_user"
   | "unblock_user";
 
+export type DeviceOperation = AdmsOperation | "set_user_validity";
+
+export type DeviceConnection = { username: string; password: string };
+
 export interface Profile {
   id: string;
   role: UserRole;
@@ -155,7 +159,7 @@ export interface DeviceRecord {
 export interface DeviceCommand {
   id: string;
   deviceId: string;
-  operation: AdmsOperation;
+  operation: DeviceOperation;
   parameters?: Record<string, string>;
   idempotencyKey: string;
   state: CommandState;

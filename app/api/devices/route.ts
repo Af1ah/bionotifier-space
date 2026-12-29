@@ -36,17 +36,26 @@ export async function POST(request: Request) {
       await testWebhookDelivery();
       return Response.json({ message: "Webhook test accepted. Check delivery in BioNotifier." });
     }
-    if (input.data.vendor === "matrix") {
-      return Response.json({ error: "Register Matrix in BioNotifier to receive terminal credentials." }, { status: 422 });
+    const { vendor, serial } = input.data;
+    if (vendor === "matrix" && !/^(?:[:-]*[0-9a-f]){12}[:-]*$/i.test(serial)) {
+      return Response.json({ error: "Enter the Matrix terminal’s 12-digit LAN MAC address." }, { status: 422 });
     }
-    await registerBioNotifierDevice(input.data);
-    return Response.json({ message: "Device registration queued." }, { status: 202 });
+    const device = await registerBioNotifierDevice(input.data);
+    return Response.json({
+      message: "Device registration queued.",
+      ...(vendor === "matrix" && device.connection ? { connection: device.connection } : {}),
+    }, { status: 202, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return failed(error);
   }
 }
 
 function failed(error: unknown) {
-  return Response.json({ error: error instanceof BioNotifierApiError ? error.message : "BioNotifier is unavailable." },
-    { status: error instanceof BioNotifierApiError && error.status === 429 ? 429 : 503 });
+  if (error instanceof BioNotifierApiError) {
+    return Response.json({ error: error.message }, {
+      status: [409, 422, 429].includes(error.status) ? error.status : 503,
+      ...(error.retryAfterSeconds ? { headers: { "Retry-After": String(error.retryAfterSeconds) } } : {}),
+    });
+  }
+  return Response.json({ error: "BioNotifier is unavailable." }, { status: 503 });
 }

@@ -1,7 +1,7 @@
 import {
   TERMINAL_COMMAND_STATES,
-  type AdmsOperation,
   type CommandState,
+  type DeviceConnection,
   type DeviceRecord,
   type DeviceVendor,
 } from "@/lib/types";
@@ -112,7 +112,7 @@ export async function registerBioNotifierDevice(input: {
   serial: string;
   location: string;
   vendor?: DeviceVendor;
-}): Promise<{ id: string; sync_state: "pending" | "ready" | "failed" }> {
+}): Promise<{ id: string; sync_state: "pending"; connection?: DeviceConnection }> {
   return apiFetch("/devices", {
     method: "POST",
     body: JSON.stringify({
@@ -128,7 +128,7 @@ export async function registerBioNotifierDevice(input: {
 
 export async function queueDeviceCommand(params: {
   deviceId: string;
-  operation: AdmsOperation | string;
+  operation: string;
   idempotencyKey: string;
   parameters?: Record<string, string>;
 }): Promise<{ id: string; state: CommandState }> {

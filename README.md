@@ -20,7 +20,7 @@ Book time at a gym, study space, or coworking venue. Members choose a slot, trac
 
 BioNotifier connects the venue app to biometric readers and access-control devices. Venue owners can use one BioNotifier workspace to manage supported devices from multiple brands, including eSSL and ZKTeco over ADMS and Matrix COSEC. The app uses BioNotifier to queue device work and receive signed entry and exit events.
 
-The included face enrollment flow targets compatible eSSL and ZKTeco ADMS devices. Flap barrier automation depends on the reader, controller, and venue wiring. Matrix devices can be managed in BioNotifier. QR barrier access is pending. [BioNotifier device and API documentation](https://bionotifier.in/docs)
+The included face enrollment flow targets compatible eSSL and ZKTeco ADMS devices. Owners can register Matrix COSEC terminals and set expiry for enrolled Matrix users from **Devices**. Flap barrier automation depends on the reader, controller, and venue wiring. QR barrier access is pending. [BioNotifier device and API documentation](https://bionotifier.in/docs)
 
 ## Use this project as a starter
 
@@ -73,7 +73,7 @@ Use a clear, front-facing JPEG, PNG, or WebP image at least 160 × 160 pixels an
 Use the device’s native validity or expiration rule wherever the terminal supports it. The membership end date appears under **Owner → Bookings → Memberships**. Set the terminal’s clock and time zone, apply the expiry to the user, and update it when the membership renews.
 
 - **eSSL and ZKTeco (ADMS).** Use the terminal or a qualified BioNotifier operator workflow to set date-and-time validity in the terminal’s local time. The per-user **Enable expiration** setting is optional on supported modern eSSL firmware. Enable it if your model and firmware require it. Verify the saved validity and test the cutoff on the device.
-- **Matrix COSEC.** Use BioNotifier’s `set_user_validity` command with `user_id` and `expires_on` in `YYYY-MM-DD` format. Matrix uses a calendar date, so verify the exact cutoff on your terminal if memberships expire at a specific hour.
+- **Matrix COSEC.** Open **Devices → Add device**, select **Matrix COSEC**, and use the terminal’s LAN MAC address. Save the generated connection credentials when displayed and enter them in the terminal’s third-party server settings. For an enrolled user, open the device row menu and select **Set user expiry**. Enter their terminal user ID and calendar expiry date, then use **Check result** to confirm the terminal’s response. Verify the actual cutoff on your terminal if memberships expire at a specific hour.
 
 If your eSSL model lacks native user expiration, BioNotifier supports scheduled blocking and unblocking as a fallback. Configure it in BioNotifier if you need it and verify the rule on the terminal. Review any existing timers when moving to native validity.
 

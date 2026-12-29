@@ -31,7 +31,7 @@ export function BrandLogo({ variant = "horizontal", height = 28 }: BrandLogoProp
     );
   }
 
-  const width = Math.round(height * 5.6);
+  const width = height * 4;
   return (
     <>
       <Image
