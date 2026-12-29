@@ -191,3 +191,5 @@ export function readOccupancy(state: SpaceState) {
     ? { label: "Moderate", color: "yellow" } : { label: "Quiet", color: "teal" };
   return { inside: state.inside, capacity, ...status } as ReturnType<typeof computeLiveOccupancy>;
 }
+
+export { computePeakHours, isSnapshotFresh, useNowMs } from "@/lib/demo/store";

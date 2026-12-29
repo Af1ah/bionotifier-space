@@ -5,7 +5,7 @@ import { readOccupancy, useSpaceState } from "@/lib/data/space";
 import Link from "next/link";
 import { Alert, Button, Card, Group, Stack, Text, Title } from "@mantine/core";
 import { IconAlertTriangle, IconQrcode } from "@tabler/icons-react";
-import { useNowMs } from "@/lib/demo/store";
+import { useNowMs } from "@/lib/data/space";
 import { RenewButton } from "@/components/RenewButton";
 import { LiveOccupancyPill } from "@/components/LiveOccupancyPill";
 import { SyncStatusBadge } from "@/components/SyncStatusBadge";

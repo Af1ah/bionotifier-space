@@ -20,12 +20,9 @@ import {
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconArrowLeft, IconMail } from "@tabler/icons-react";
-import { createClient } from "@/lib/supabase/client";
-import { afterSignIn } from "@/lib/data/after-sign-in";
+import { previewDestinations, signIn } from "@/lib/data/browser-auth";
 import { BrandLogo } from "@/components/BrandLogo";
 import { StateText } from "@/components/StateText";
-
-const IS_DEMO = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
 
 function SignInForm() {
   const router = useRouter();
@@ -51,58 +48,21 @@ function SignInForm() {
       return;
     }
 
-    if (IS_DEMO) {
-      notifications.show({
-        title: "Demo Mode active",
-        message: "Supabase Auth is skipped locally. Switch directly to Owner or Client.",
-        color: "dark",
-      });
-      return;
-    }
-
     setLoading(true);
     try {
-      const supabase = createClient();
-
-      if (mode === "magic") {
-        const redirectTo = `${window.location.origin}/auth/callback${
-          nextPath ? `?next=${encodeURIComponent(nextPath)}` : ""
-        }`;
-        const { error } = await supabase.auth.signInWithOtp({
-          email: email.trim(),
-          options: { emailRedirectTo: redirectTo },
-        });
-        if (error) {
-          notifications.show({ title: "Sign-in failed", message: error.message, color: "red" });
-          return;
-        }
+      const result = await signIn({ mode, email: email.trim(), password, next: nextPath });
+      if (result.kind === "sent") {
         setMagicSent(true);
-        return;
+      } else {
+        router.push(result.href);
+        router.refresh();
       }
-
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
+    } catch (error) {
+      notifications.show({
+        title: "Sign-in failed",
+        message: error instanceof Error ? error.message : "Try again.",
+        color: "red",
       });
-      if (error || !data.user) {
-        notifications.show({
-          title: "Sign-in failed",
-          message: error?.message ?? "Invalid credentials.",
-          color: "red",
-        });
-        return;
-      }
-
-      // Source of truth: public.profiles.role ('owner' | 'client')
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", data.user.id)
-        .maybeSingle();
-
-      const role = profile?.role === "owner" ? "owner" : "client";
-      router.push(afterSignIn(nextPath, role));
-      router.refresh();
     } finally {
       setLoading(false);
     }
@@ -128,50 +88,25 @@ function SignInForm() {
           </Group>
 
           <Stack gap={4}>
-            <Title order={2}>Sign in</Title>
-            <Text size="sm" c="dimmed">
-              Routes automatically to Owner Command or Client App from your profile role.
-            </Text>
+            <Title order={2}>{previewDestinations ? "Explore the demo" : "Sign in"}</Title>
           </Stack>
 
-          {callbackError && (
+          {callbackError && !previewDestinations && (
             <Alert color="red" variant="light">
               Sign-in link expired or invalid. Please try again.
             </Alert>
           )}
 
-          {IS_DEMO && (
-            <Box
-              p="sm"
-              style={{
-                borderRadius: 8,
-                border: "1px solid var(--bn-hairline)",
-              }}
-            >
-              <Stack gap="xs">
-                <Group justify="space-between">
-                  <Text size="xs" fw={600}>
-                    Demo Mode active
-                  </Text>
-                  <StateText value="pending" label="Auth bypassed locally" />
-                </Group>
-                <Text size="xs" c="dimmed">
-                  When <code>NEXT_PUBLIC_DEMO_MODE=false</code>, this screen signs in via Supabase
-                  Auth and checks <code>profiles.role</code>.
-                </Text>
-                <Group grow>
-                  <Button component={Link} href="/owner" size="xs">
-                    Enter as Owner
-                  </Button>
-                  <Button component={Link} href="/app" size="xs" variant="default">
-                    Enter as Client
-                  </Button>
-                </Group>
-              </Stack>
-            </Box>
-          )}
-
-          {magicSent ? (
+          {previewDestinations ? (
+            <Group grow>
+              {previewDestinations.map((destination) => (
+                <Button key={destination.href} component={Link} href={destination.href}
+                  variant={destination.href === "/owner" ? "filled" : "default"}>
+                  {destination.label}
+                </Button>
+              ))}
+            </Group>
+          ) : magicSent ? (
             <Stack gap="sm" className="bn-step-enter">
               <Group gap="xs">
                 <IconMail size={18} stroke={1.75} />

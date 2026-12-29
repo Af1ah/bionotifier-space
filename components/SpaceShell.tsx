@@ -28,9 +28,8 @@ import {
 } from "@tabler/icons-react";
 import { BrandLogo } from "./BrandLogo";
 import { DemoBar } from "./DemoBar";
-import { createClient } from "@/lib/supabase/client";
-
-const IS_DEMO = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
+import { notifications } from "@mantine/notifications";
+import { signOut, workspaceLabel, workspaceName } from "@/lib/data/browser-auth";
 
 interface NavItem {
   label: string;
@@ -159,10 +158,10 @@ export function SpaceShell({
             <Stack gap="xs">
               <div>
                 <Text size="xs" fw={600}>
-                  IronCore Gym
+                  {workspaceName}
                 </Text>
                 <Text size="xs" c="dimmed">
-                  {IS_DEMO ? "eSSL / ADMS · Demo" : "eSSL / ADMS · Live"}
+                  {workspaceLabel}
                 </Text>
               </div>
               <Button
@@ -171,12 +170,13 @@ export function SpaceShell({
                 justify="flex-start"
                 px={0}
                 onClick={async () => {
-                  if (!IS_DEMO) {
-                    const supabase = createClient();
-                    await supabase.auth.signOut();
+                  try {
+                    await signOut();
+                    router.push("/signin");
+                    router.refresh();
+                  } catch {
+                    notifications.show({ message: "Could not sign out. Try again.", color: "red" });
                   }
-                  router.push("/signin");
-                  router.refresh();
                 }}
               >
                 Sign out

@@ -1,6 +1,6 @@
 "use client";
 
-import { readOccupancy, useSpaceState } from "@/lib/data/space";
+import { computePeakHours, isSnapshotFresh, readOccupancy, useNowMs, useSpaceState } from "@/lib/data/space";
 
 import Link from "next/link";
 import {
@@ -15,16 +15,8 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { liveAction, reportAction, revokeMembership, syncPendingDevices } from "@/lib/data/actions";
-import { notifications } from "@mantine/notifications";
-import { demoMode } from "@/lib/data/mode";
+import { ownerDeviceControls, revokeMembership } from "@/lib/data/actions";
 import { IconDots } from "@tabler/icons-react";
-import {
-  computePeakHours,
-  isSnapshotFresh,
-  queueSimulatedCommand,
-  useNowMs,
-} from "@/lib/demo/store";
 import { OwnerBookingList } from "@/components/OwnerBookingList";
 import { LiveOccupancyPill } from "@/components/LiveOccupancyPill";
 import { PeakHoursChart } from "@/components/PeakHoursChart";
@@ -45,6 +37,7 @@ export default function OwnerCommandCenterPage() {
       (nowMs === null || new Date(m.validUntil).getTime() < nowMs)
   );
   const primaryDevice = state.devices[0];
+  const { enrollment, expiry, metrics: showMetrics } = ownerDeviceControls;
   const periodFresh =
     nowMs !== null ? isSnapshotFresh(primaryDevice?.lastPeriodSnapshotAt, nowMs) : true;
 
@@ -67,10 +60,10 @@ export default function OwnerCommandCenterPage() {
         />
       </Group>
 
-      {!demoMode && <Stack gap="xs">
+      {enrollment && <Stack gap="xs">
         <Group justify="space-between">
           <Title order={4}>Device enrollment</Title>
-          <Button size="xs" variant="default" onClick={syncPendingDevices}>Sync pending devices</Button>
+          <Button size="xs" variant="default" onClick={enrollment.refresh}>Sync pending devices</Button>
         </Group>
         {state.bookings.filter((item) => item.status === "approved" && item.passType === "biometric"
           && item.deviceSyncStatus !== "synced").map((item) => (
@@ -81,7 +74,7 @@ export default function OwnerCommandCenterPage() {
                 label={!item.biophotoPath ? "In-person enrollment" : undefined} />
             </Stack>
             {item.biophotoPath && <Button size="xs" variant="subtle"
-              onClick={() => reportAction(() => liveAction(`/api/approvals/${item.id}`, { action: "sync" }))}>
+              onClick={() => enrollment.check(item.id)}>
               Check enrollment
             </Button>}
           </Group>
@@ -102,7 +95,7 @@ export default function OwnerCommandCenterPage() {
           <PeakHoursChart data={peakHours} />
         </Stack>
 
-        {demoMode && <Stack gap="xs">
+        {showMetrics && <Stack gap="xs">
           <Group justify="space-between">
             <Text fw={600} size="sm">
               Gateway budget
@@ -165,34 +158,21 @@ export default function OwnerCommandCenterPage() {
         <Group justify="space-between" wrap="wrap">
           <Group gap="sm">
             <Title order={4}>Expiry &amp; renewals</Title>
-            {demoMode && <StateText
+            {expiry && <StateText
               value={periodFresh ? "ready" : "stale"}
               label={periodFresh ? "ADMS periods fresh" : "ADMS periods stale"}
             />}
           </Group>
-          <Group gap="xs">
-            {demoMode && <Button
-              size="xs"
-              variant="default"
-              onClick={() => {
-                queueSimulatedCommand({
-                  deviceId: primaryDevice.id,
-                  operation: "query_access_periods",
-                  reason: "Refresh daily period snapshot for ADMS block_user",
-                });
-                notifications.show({
-                  title: "Queued query_access_periods",
-                  message: "Polling stops when acknowledged.",
-                  color: "dark",
-                });
-              }}
-            >
-              Read periods
-            </Button>}
-            <Button size="xs" variant="default" onClick={syncPendingDevices}>
-              {demoMode ? "Sweep expired" : "Sync pending devices"}
-            </Button>
-          </Group>
+          {expiry && (
+            <Group gap="xs">
+              {primaryDevice && (
+                <Button size="xs" variant="default" onClick={() => expiry.refreshPeriods(primaryDevice.id)}>
+                  Read periods
+                </Button>
+              )}
+              <Button size="xs" variant="default" onClick={expiry.action}>{expiry.label}</Button>
+            </Group>
+          )}
         </Group>
 
         <Box className="bn-table-box">

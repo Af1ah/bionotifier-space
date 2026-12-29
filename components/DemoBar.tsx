@@ -14,21 +14,20 @@ import {
   IconLogin2,
   IconLogout2,
 } from "@tabler/icons-react";
-import { resetDemoState, simulateWebhookPunch } from "@/lib/demo/store";
-
-const DEMO_ENABLED = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
+import { demoControls } from "@/lib/data/actions";
 
 export function DemoBar() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
-  if (!DEMO_ENABLED) return null;
+  const controls = demoControls;
+  if (!controls) return null;
 
   const isOwner = pathname.startsWith("/owner");
   const isClient = pathname.startsWith("/app");
 
   const handlePunch = (direction: "IN" | "OUT") => {
-    if (!simulateWebhookPunch(direction)) {
+    if (!controls.punch(direction)) {
       notifications.show({
         message: direction === "IN" ? "No eligible demo member is outside." : "No demo member is inside.",
       });
@@ -42,7 +41,7 @@ export function DemoBar() {
   };
 
   const handleReset = () => {
-    resetDemoState();
+    controls.reset();
     notifications.show({
       title: "Demo state reset",
       message: "Restored IronCore Gym seed data (12 members, 2 pending, 3 renewals due).",

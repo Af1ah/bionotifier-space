@@ -104,3 +104,38 @@ export async function submitBooking(input: {
   if (!response.ok) throw new Error(result.error ?? "Could not submit booking.");
   return result.booking.status;
 }
+
+export function renewMembership() {
+  return reportAction(async () => {
+    if (!demoMode) return liveAction("/api/memberships/renew");
+    demo.requestDemoRenewal();
+    return { message: "Renewal requested. Check Payments for the amount due." };
+  });
+}
+
+function refreshDevicePeriods(deviceId: string) {
+  demo.queueSimulatedCommand({
+    deviceId,
+    operation: "query_access_periods",
+    reason: "Read device access periods",
+  });
+  notifications.show({ message: "Access period read queued." });
+}
+
+export const ownerDeviceControls = demoMode ? {
+  metrics: true,
+  enrollment: null,
+  expiry: { label: "Sweep expired", action: syncPendingDevices, refreshPeriods: refreshDevicePeriods },
+} : {
+  metrics: false,
+  enrollment: {
+    refresh: syncPendingDevices,
+    check: (id: string) => reportAction(() => liveAction(`/api/approvals/${id}`, { action: "sync" })),
+  },
+  expiry: null,
+};
+
+export const demoControls = demoMode ? {
+  reset: demo.resetDemoState,
+  punch: demo.simulateWebhookPunch,
+} : null;

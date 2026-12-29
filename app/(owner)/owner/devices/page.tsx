@@ -1,11 +1,8 @@
 "use client";
 
-import { useSpaceState } from "@/lib/data/space";
-
-import { useEffect, useState } from "react";
-import { demoMode } from "@/lib/data/mode";
-import { liveAction, reportAction } from "@/lib/data/actions";
-import type { DeviceRecord } from "@/lib/types";
+import { isSnapshotFresh, useNowMs, useSpaceState } from "@/lib/data/space";
+import { addDevice, runDeviceCommand, testDeviceWebhook, useDeviceList } from "@/lib/data/browser-devices";
+import { useState } from "react";
 import {
   ActionIcon,
   Box,
@@ -22,35 +19,12 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { IconDots, IconPlus, IconWebhook } from "@tabler/icons-react";
-import {
-  isSnapshotFresh,
-  queueSimulatedCommand,
-  registerDemoDevice,
-  simulateWebhookTest,
-  useNowMs,
-} from "@/lib/demo/store";
 import { StateText } from "@/components/StateText";
 
 export default function OwnerDevicesPage() {
   const state = useSpaceState();
   const nowMs = useNowMs();
-  const [liveDevices, setLiveDevices] = useState<DeviceRecord[]>([]);
-  const [refresh, setRefresh] = useState(0);
-  useEffect(() => {
-    if (demoMode) return;
-    const controller = new AbortController();
-    fetch("/api/devices", { signal: controller.signal })
-      .then(async (response) => {
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error);
-        setLiveDevices(result.data);
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) notifications.show({ message: error.message, color: "red" });
-      });
-    return () => controller.abort();
-  }, [refresh]);
-  const devices = demoMode ? state.devices : liveDevices;
+  const { devices, refresh, loading, error } = useDeviceList(state.devices);
   const [addOpened, { open: openAdd, close: closeAdd }] = useDisclosure(false);
 
   const [name, setName] = useState("");
@@ -67,49 +41,13 @@ export default function OwnerDevicesPage() {
       });
       return;
     }
-    if (demoMode) {
-      registerDemoDevice({ name, serial, location, vendor });
-      notifications.show({ message: "Device registered. Initial check queued." });
-    } else {
-      if (!await reportAction(() => liveAction("/api/devices", { action: "register", name, serial, location, vendor }))) return;
-      setRefresh((value) => value + 1);
-    }
+    if (!await addDevice({ name, serial, location, vendor })) return;
+    refresh?.();
     setName("");
     setSerial("");
     setLocation("");
     closeAdd();
 
-  };
-
-  const runCmd = (
-    deviceId: string,
-    operation:
-      | "check"
-      | "info"
-      | "query_users"
-      | "query_access_periods"
-      | "sync_time"
-      | "unlock_door"
-      | "clear_alarm",
-    label: string
-  ) => {
-    if (!demoMode) {
-      void reportAction(async () => {
-        await liveAction("/api/devices/commands", { deviceId, operation });
-        return { message: "Command queued. Check its result in BioNotifier." };
-      });
-      return;
-    }
-    queueSimulatedCommand({
-      deviceId,
-      operation,
-      reason: `Manual operator action: ${label}`,
-    });
-    notifications.show({
-      title: `Queued ${operation}`,
-      message: "Idempotent command submitted (15m deadline).",
-      color: "dark",
-    });
   };
 
   return (
@@ -121,27 +59,20 @@ export default function OwnerDevicesPage() {
             size="sm"
             variant="default"
             leftSection={<IconWebhook size={15} />}
-            onClick={() => {
-              if (!demoMode) {
-                void reportAction(() => liveAction("/api/devices", { action: "test_webhook" }));
-                return;
-              }
-              simulateWebhookTest();
-              notifications.show({
-                title: "Webhook test sent",
-                message: 'Returned {"accepted":true,"batch_id":"..."}',
-                color: "dark",
-              });
-            }}
+            onClick={testDeviceWebhook}
           >
             Test webhook
           </Button>
-          {!demoMode && <Button size="sm" variant="default" onClick={() => setRefresh((value) => value + 1)}>Refresh</Button>}
+          {refresh && <Button size="sm" variant="default" onClick={refresh}>Refresh</Button>}
           <Button size="sm" leftSection={<IconPlus size={15} />} onClick={openAdd}>
             Add device
           </Button>
         </Group>
       </Group>
+
+      {loading && <Text size="sm" c="dimmed" role="status">Loading devices…</Text>}
+      {error && <Text size="sm" c="dimmed">Device list unavailable. Use Refresh to try again.</Text>}
+      {!loading && !error && !devices.length && <Text size="sm" c="dimmed">No devices registered.</Text>}
 
       {/* Borderless Devices Table (desktop) & Stacked List (mobile) */}
       <Box className="bn-table-box">
@@ -195,26 +126,26 @@ export default function OwnerDevicesPage() {
                           </ActionIcon>
                         </Menu.Target>
                         <Menu.Dropdown>
-                          <Menu.Item onClick={() => runCmd(d.id, "check", "Check connection")}>
+                          <Menu.Item onClick={() => runDeviceCommand(d.id, "check", "Check connection")}>
                             Read device
                           </Menu.Item>
-                          <Menu.Item onClick={() => runCmd(d.id, "query_users", "Query users")}>
+                          <Menu.Item onClick={() => runDeviceCommand(d.id, "query_users", "Query users")}>
                             Query users
                           </Menu.Item>
                           <Menu.Item
                             onClick={() =>
-                              runCmd(d.id, "query_access_periods", "Query access periods")
+                              runDeviceCommand(d.id, "query_access_periods", "Query access periods")
                             }
                           >
                             Query access periods
                           </Menu.Item>
-                          <Menu.Item onClick={() => runCmd(d.id, "sync_time", "Sync time")}>
+                          <Menu.Item onClick={() => runDeviceCommand(d.id, "sync_time", "Sync time")}>
                             Sync time
                           </Menu.Item>
-                          <Menu.Item onClick={() => runCmd(d.id, "unlock_door", "Unlock door")}>
+                          <Menu.Item onClick={() => runDeviceCommand(d.id, "unlock_door", "Unlock door")}>
                             Unlock door
                           </Menu.Item>
-                          <Menu.Item onClick={() => runCmd(d.id, "clear_alarm", "Clear alarm")}>
+                          <Menu.Item onClick={() => runDeviceCommand(d.id, "clear_alarm", "Clear alarm")}>
                             Clear alarm
                           </Menu.Item>
                         </Menu.Dropdown>
@@ -246,13 +177,13 @@ export default function OwnerDevicesPage() {
                   </ActionIcon>
                 </Menu.Target>
                 <Menu.Dropdown>
-                  <Menu.Item onClick={() => runCmd(d.id, "check", "Check connection")}>
+                  <Menu.Item onClick={() => runDeviceCommand(d.id, "check", "Check connection")}>
                     Read device
                   </Menu.Item>
-                  <Menu.Item onClick={() => runCmd(d.id, "query_access_periods", "Query periods")}>
+                  <Menu.Item onClick={() => runDeviceCommand(d.id, "query_access_periods", "Query periods")}>
                     Query access periods
                   </Menu.Item>
-                  <Menu.Item onClick={() => runCmd(d.id, "unlock_door", "Unlock door")}>
+                  <Menu.Item onClick={() => runDeviceCommand(d.id, "unlock_door", "Unlock door")}>
                     Unlock door
                   </Menu.Item>
                 </Menu.Dropdown>

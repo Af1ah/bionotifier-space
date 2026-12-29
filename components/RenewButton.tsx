@@ -2,20 +2,14 @@
 
 import { useState } from "react";
 import { Button } from "@mantine/core";
-import { demoMode } from "@/lib/data/mode";
-import { liveAction, reportAction } from "@/lib/data/actions";
-import { requestDemoRenewal } from "@/lib/demo/store";
+import { renewMembership } from "@/lib/data/actions";
 
 export function RenewButton() {
   const [loading, setLoading] = useState(false);
   async function renew() {
     setLoading(true);
     try {
-      await reportAction(async () => {
-        if (!demoMode) return liveAction("/api/memberships/renew");
-        requestDemoRenewal();
-        return { message: "Renewal requested. Check Payments for the amount due." };
-      });
+      await renewMembership();
     } finally {
       setLoading(false);
     }
