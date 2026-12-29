@@ -28,10 +28,15 @@ export function DemoBar() {
   const isClient = pathname.startsWith("/app");
 
   const handlePunch = (direction: "IN" | "OUT") => {
-    simulateWebhookPunch(direction);
+    if (!simulateWebhookPunch(direction)) {
+      notifications.show({
+        message: direction === "IN" ? "No eligible demo member is outside." : "No demo member is inside.",
+      });
+      return;
+    }
     notifications.show({
-      title: `Webhook punch ${direction} received`,
-      message: "Signed batch verified, deduplicated, and occupancy updated locally.",
+      title: `Simulated punch ${direction}`,
+      message: "Demo occupancy updated.",
       color: direction === "IN" ? "teal" : "blue",
     });
   };

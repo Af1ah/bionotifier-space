@@ -15,7 +15,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { approveBooking, liveAction, rejectBooking, reportAction, revokeMembership, syncPendingDevices } from "@/lib/data/actions";
+import { liveAction, reportAction, revokeMembership, syncPendingDevices } from "@/lib/data/actions";
 import { notifications } from "@mantine/notifications";
 import { demoMode } from "@/lib/data/mode";
 import { IconDots } from "@tabler/icons-react";
@@ -25,6 +25,7 @@ import {
   queueSimulatedCommand,
   useNowMs,
 } from "@/lib/demo/store";
+import { OwnerBookingList } from "@/components/OwnerBookingList";
 import { LiveOccupancyPill } from "@/components/LiveOccupancyPill";
 import { PeakHoursChart } from "@/components/PeakHoursChart";
 import { StateText } from "@/components/StateText";
@@ -156,96 +157,7 @@ export default function OwnerCommandCenterPage() {
           </Text>
         </Group>
 
-        <Box className="bn-table-box">
-          {pendingBookings.length === 0 ? (
-            <Text size="sm" c="dimmed" py="sm">
-              No pending requests.
-            </Text>
-          ) : (
-            <>
-              <div className="bn-desktop-table">
-                <table className="bn-table">
-                  <thead>
-                    <tr>
-                      <th>Member</th>
-                      <th>Phone</th>
-                      <th>Credential</th>
-                      <th>Status</th>
-                      <th aria-label="Actions" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pendingBookings.map((b) => (
-                      <tr key={b.id}>
-                        <td>
-                          <Text size="sm" fw={500}>
-                            {b.userName}
-                          </Text>
-                        </td>
-                        <td>
-                          <Text size="xs" ff="monospace" c="dimmed">
-                            {b.userPhone}
-                          </Text>
-                        </td>
-                        <td>
-                          {b.passType === "biometric" ? (
-                            <Text size="sm">Biometric</Text>
-                          ) : (
-                            <StateText value="planned" label="QR (pending)" />
-                          )}
-                        </td>
-                        <td>
-                          <StateText value={b.status} />
-                        </td>
-                        <td style={{ textAlign: "right" }}>
-                          <Group gap={4} justify="flex-end" wrap="nowrap">
-                            <Button size="xs" onClick={() => approveBooking(b.id)}>
-                              Approve
-                            </Button>
-                            <Menu position="bottom-end" withinPortal>
-                              <Menu.Target>
-                                <ActionIcon variant="subtle" aria-label={`Actions for ${b.userName}`}>
-                                  <IconDots size={16} />
-                                </ActionIcon>
-                              </Menu.Target>
-                              <Menu.Dropdown>
-                                <Menu.Item
-                                  color="red"
-                                  onClick={() => rejectBooking(b.id)}
-                                >
-                                  Reject
-                                </Menu.Item>
-                              </Menu.Dropdown>
-                            </Menu>
-                          </Group>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="bn-mobile-list">
-                {pendingBookings.map((b) => (
-                  <div key={b.id} className="bn-mobile-row">
-                    <Stack gap={2}>
-                      <Text size="sm" fw={500}>
-                        {b.userName}
-                      </Text>
-                      <Text size="xs" c="dimmed">
-                        {b.userPhone} · {b.passType === "biometric" ? "Biometric" : "QR (pending)"}
-                      </Text>
-                      <StateText value={b.status} />
-                    </Stack>
-                    <Button size="xs" onClick={() => approveBooking(b.id)}>
-                      Approve
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </Box>
+        <OwnerBookingList bookings={pendingBookings} payments={state.payments} slots={state.slots} />
       </Stack>
 
       {/* Expiry Enforcement & Renewals Due */}

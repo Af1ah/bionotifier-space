@@ -42,7 +42,7 @@ const OWNER_NAV: NavItem[] = [
   { label: "Command", href: "/owner", icon: "dashboard" },
   { label: "Devices", href: "/owner/devices", icon: "devices" },
   { label: "Slots", href: "/owner/slots", icon: "slots" },
-  { label: "Members", href: "/owner/bookings", icon: "members" },
+  { label: "Bookings", href: "/owner/bookings", icon: "bookings" },
   { label: "Payments", href: "/owner/payments", icon: "payments" },
 ];
 
@@ -134,7 +134,7 @@ export function SpaceShell({
               const active =
                 item.href === `/${role}` || item.href === "/app"
                   ? pathname === item.href
-                  : pathname.startsWith(item.href);
+                  : pathname.startsWith(item.href) || (item.href === "/owner/bookings" && pathname === "/owner/memberships");
 
               return (
                 <NavLink
@@ -211,7 +211,7 @@ export function SpaceShell({
             const active =
               item.href === "/owner" || item.href === "/app"
                 ? pathname === item.href
-                : pathname.startsWith(item.href);
+                : pathname.startsWith(item.href) || (item.href === "/owner/bookings" && pathname === "/owner/memberships");
 
             return (
               <Link

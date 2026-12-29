@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type {
+  AccessLog,
   AdmsOperation,
   Booking,
   CommandState,
@@ -18,6 +19,7 @@ const ADMS_SNAPSHOT_MAX_AGE_MS = 5 * 60 * 1000;
 
 let memoryState: DemoState | null = null;
 const listeners = new Set<() => void>();
+const pendingBlocks = new Map<string, Set<string>>();
 
 function emit() {
   for (const listener of listeners) listener();
@@ -99,23 +101,24 @@ export function useDemoState(enabled = true): DemoState {
 
 const serverSnapshot = createSeedState();
 
+function latestPunches(logs: AccessLog[]) {
+  const byPin = new Map<string, AccessLog>();
+  for (const log of logs) {
+    const latest = byPin.get(log.pin);
+    if (!latest || Date.parse(latest.punchedAt) < Date.parse(log.punchedAt)) byPin.set(log.pin, log);
+  }
+  return byPin;
+}
+
 export function computeLiveOccupancy(state: DemoState): {
   inside: number;
   capacity: number;
   label: "Quiet" | "Moderate" | "Busy";
   color: "teal" | "yellow" | "red";
 } {
-  // Latest punch per user determines whether they are currently inside
-  const latestByPin = new Map<string, "IN" | "OUT">();
-  const sorted = [...state.accessLogs].sort(
-    (a, b) => new Date(a.punchedAt).getTime() - new Date(b.punchedAt).getTime()
-  );
-  for (const log of sorted) {
-    latestByPin.set(log.pin, log.direction);
-  }
   let inside = 0;
-  for (const dir of latestByPin.values()) {
-    if (dir === "IN") inside += 1;
+  for (const punch of latestPunches(state.accessLogs).values()) {
+    if (punch.direction === "IN") inside += 1;
   }
   const capacity = state.slots.reduce((max, s) => Math.max(max, s.capacity), 40);
   const ratio = capacity > 0 ? inside / capacity : 0;
@@ -151,6 +154,7 @@ export function isSnapshotFresh(iso?: string, nowMs?: number): boolean {
 }
 
 export function resetDemoState() {
+  pendingBlocks.clear();
   const seed = createSeedState();
   persist(seed);
 }
@@ -340,6 +344,14 @@ function advanceCommandState(commandId: string, nextState: CommandState) {
 
     return { ...prev, commands, devices, memberships, bookings };
   });
+
+  if (nextState === "acknowledged") {
+    for (const [membershipId, receipts] of pendingBlocks) {
+      if (!receipts.delete(commandId) || receipts.size) continue;
+      pendingBlocks.delete(membershipId);
+      runSafeAdmsBlock(membershipId);
+    }
+  }
 }
 
 /** Owner approves booking -> queues ADMS command & marks enrollment synced when ACKed */
@@ -413,29 +425,40 @@ export function runSafeAdmsBlock(membershipId: string): {
   const device = state.devices[0];
   if (!member || !device) return { mode: "refreshing_snapshots", message: "Member or device not found." };
 
-  const hasFreshPeriod = isSnapshotFresh(device.lastPeriodSnapshotAt);
-  const hasFreshUser = isSnapshotFresh(member.lastUserSnapshotAt);
+  if (member.deviceBlocked || member.expiryBlockCommandId) {
+    return { mode: "blocked", message: "The access block is already queued." };
+  }
+  if (pendingBlocks.has(membershipId)) {
+    return { mode: "refreshing_snapshots", message: "Checking access snapshots before blocking." };
+  }
 
-  if (!hasFreshPeriod || !hasFreshUser) {
-    if (!hasFreshPeriod) {
-      queueSimulatedCommand({
+  const periodReceipt = isSnapshotFresh(device.lastPeriodSnapshotAt) ? device.lastPeriodSnapshotId : undefined;
+  const userReceipt = isSnapshotFresh(member.lastUserSnapshotAt) ? member.lastUserSnapshotId : undefined;
+
+  if (!periodReceipt || !userReceipt) {
+    const receipts = new Set<string>();
+    if (!periodReceipt) {
+      const { command } = queueSimulatedCommand({
         deviceId: device.id,
         operation: "query_access_periods",
-        reason: `Pre-block ADMS snapshot: refresh daily periods`,
+        reason: "Refresh daily periods before blocking",
       });
+      receipts.add(command.id);
     }
-    if (!hasFreshUser) {
-      queueSimulatedCommand({
+    if (!userReceipt) {
+      const { command } = queueSimulatedCommand({
         deviceId: device.id,
         operation: "query_users",
         targetPin: member.bionotifierUid,
         parameters: { pin: member.bionotifierUid },
-        reason: `Pre-block ADMS snapshot: read PIN ${member.bionotifierUid}`,
+        reason: `Read PIN ${member.bionotifierUid} before blocking`,
       });
+      receipts.add(command.id);
     }
+    pendingBlocks.set(membershipId, receipts);
     return {
       mode: "refreshing_snapshots",
-      message: "ADMS snapshot stale (>5m). Queued read-before-block commands first — click Block again once acknowledged.",
+      message: "Access will be blocked after the terminal confirms the snapshot reads.",
     };
   }
 
@@ -445,8 +468,8 @@ export function runSafeAdmsBlock(membershipId: string): {
     targetPin: member.bionotifierUid,
     parameters: {
       pin: member.bionotifierUid,
-      source_event: member.lastUserSnapshotId!,
-      period_event: device.lastPeriodSnapshotId!,
+      source_event: userReceipt,
+      period_event: periodReceipt,
     },
     reason: `Enforce expiry / revoke access for ${member.userName} (PIN ${member.bionotifierUid})`,
     idempotencyKey: makeIdempotencyKey("block", `${membershipId}-${member.lastUserSnapshotId}`),
@@ -469,7 +492,7 @@ export function runSafeAdmsBlock(membershipId: string): {
 export function runExpiryEnforcementSweep(): number {
   const state = loadDemoState();
   const expired = state.memberships.filter(
-    (m) => new Date(m.validUntil).getTime() < Date.now() && !m.deviceBlocked && !m.expiryBlockCommandId
+    (m) => new Date(m.validUntil).getTime() < Date.now() && !m.deviceBlocked && !m.expiryBlockCommandId && !pendingBlocks.has(m.id)
   );
   let queued = 0;
   for (const m of expired) {
@@ -578,14 +601,20 @@ export function simulateWebhookTest() {
 /** Simulates a signed BioNotifier punch.created webhook batch (idempotent!) */
 export function simulateWebhookPunch(direction?: "IN" | "OUT") {
   const state = loadDemoState();
-  const activeMembers = state.memberships.filter((m) => !m.deviceBlocked);
-  const member =
-    activeMembers[Math.floor(Math.random() * activeMembers.length)] ?? state.memberships[0];
+  const dir = direction ?? (Math.random() > 0.35 ? "IN" : "OUT");
+  const latest = latestPunches(state.accessLogs);
+  const device = state.devices[0];
+  const member = state.memberships.find((membership) => {
+    const inside = latest.get(membership.bionotifierUid)?.direction === "IN";
+    if (dir === "OUT") return inside;
+    return !inside && !membership.deviceBlocked && membership.status !== "revoked"
+      && membership.status !== "expired" && Date.parse(membership.validUntil) > Date.now();
+  });
+  if (!device || !member) return false;
 
-  const dir: "IN" | "OUT" = direction ?? (Math.random() > 0.35 ? "IN" : "OUT");
   const nowIso = new Date().toISOString();
   const batchId = makeUuid();
-  const externalPunchId = `fp-${Date.now().toString(16)}-${member.bionotifierUid}`;
+  const externalPunchId = `demo-${batchId}`;
 
   update((prev) => {
     const alreadyExists = prev.accessLogs.some((l) => l.externalPunchId === externalPunchId);
@@ -598,8 +627,8 @@ export function simulateWebhookPunch(direction?: "IN" | "OUT") {
             userId: member.userId,
             userName: member.userName,
             pin: member.bionotifierUid,
-            deviceId: prev.devices[0].id,
-            serial: prev.devices[0].serial,
+            deviceId: device.id,
+            serial: device.serial,
             direction: dir,
             rawStatus: dir === "IN" ? 0 : 1,
             verify: dir === "IN" ? 15 : 1,
@@ -633,6 +662,7 @@ export function simulateWebhookPunch(direction?: "IN" | "OUT") {
       },
     };
   });
+  return true;
 }
 
 export function requestDemoRenewal() {
