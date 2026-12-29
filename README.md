@@ -1,8 +1,30 @@
-# BioNotifier Space
+# Biometric Venue Booking
 
-A mobile-first starter for a single venue. Members book a slot and see their access pass and live occupancy. Owners record payment, approve bookings, and manage eSSL biometric access.
+Book time at a gym, study space, or coworking venue. Members choose a slot, track their booking and payment, and view their access pass. Venue owners manage capacity, approve bookings, and see live occupancy as people enter and leave.
 
-[Try the live demo](https://bionotifier-space.vercel.app) · [Browse the source](https://github.com/Af1ah/bionotifier-space)
+[Try the live demo](https://bionotifier-space.vercel.app)
+
+## How it works
+
+1. **Book a slot.** Choose a time, enter your details, and optionally upload a selfie for face enrollment.
+2. **Confirm payment and activate access.** The owner can record a cash or UPI payment and approve the booking in one action. Paid bookings can also be approved automatically when the slot allows it.
+3. **Enter and exit.** A compatible biometric reader can control a flap barrier after enrollment. Entry and exit events update the venue’s live occupancy.
+
+| Venue | Example |
+| --- | --- |
+| Gym or fitness studio | Offer morning and evening sessions, cap capacity, and handle membership renewals. |
+| Study space or reading room | Offer timed study passes and let members check occupancy before visiting. |
+| Coworking space | Offer work sessions or day passes and give approved members time-limited access. |
+
+## Device integration
+
+BioNotifier connects the venue app to biometric readers and access-control devices. Venue owners can use one BioNotifier workspace to manage supported devices from multiple brands, including eSSL and ZKTeco over ADMS and Matrix COSEC. The app uses BioNotifier to queue device work and receive signed entry and exit events.
+
+The included face enrollment flow targets compatible eSSL and ZKTeco ADMS devices. Flap barrier automation depends on the reader, controller, and venue wiring. Matrix devices can be managed in BioNotifier. QR barrier access is pending. [BioNotifier device and API documentation](https://bionotifier.in/docs)
+
+## Use this project as a starter
+
+Clone the app to build your own venue booking system. It includes member and owner dashboards, Supabase migrations, and the BioNotifier integration. The demo comes with a gym configuration you can adapt to another venue.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FAf1ah%2Fbionotifier-space&env=NEXT_PUBLIC_DEMO_MODE&envDefaults=%7B%22NEXT_PUBLIC_DEMO_MODE%22%3A%22true%22%7D)
 
