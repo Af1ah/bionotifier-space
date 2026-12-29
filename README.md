@@ -30,7 +30,7 @@ Clone the app to build your own venue booking system. It includes member and own
 
 ## Run the demo
 
-Use Node.js 22 or newer.
+Use Node.js 24 or Node.js 22.18 and later in the 22.x line.
 
 ```sh
 cp .env.example .env.local
@@ -120,10 +120,13 @@ The check uses synthetic accounts and rolls back its fixtures. It verifies booki
 ### Development
 
 ```sh
-npm test
 npm run lint
-npm run build
+npm test
+NEXT_PUBLIC_DEMO_MODE=true npm run build
+npm run test:demo
 ```
+
+GitHub Actions runs these checks on Node.js 22 and 24. The production smoke test opens the booking, owner, and member views and checks that live booking and device sync endpoints stay disabled in the demo.
 
 The UI uses Mantine components and the shared styles in `DESIGN.md`. Demo and live data enter the UI through `lib/data/`. Project skills in `.agents/skills/` cover BioNotifier, Supabase RLS and venue customization.
 
