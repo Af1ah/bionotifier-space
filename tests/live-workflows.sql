@@ -27,7 +27,25 @@ begin
     returning id into slot_id;
 
   set local role service_role;
-  perform public.reserve_space(booking_id, slot_id, 'Test member', '9990000000', email, 'biometric', null);
+  if (public.reserve_public_space(booking_id, slot_id, 'Test member', '9990000000',
+        email, 'biometric', 'bookings/original.jpg', repeat('a', 64))->>'reused') <> 'false' then
+    raise exception 'The original booking was reported as a replay';
+  end if;
+  if (public.reserve_public_space(booking_id, slot_id, 'Test member', '9990000000',
+        email, 'biometric', 'bookings/retry.jpg', repeat('a', 64))->>'reused') <> 'true' then
+    raise exception 'A matching retry created another booking';
+  end if;
+  if (select biophoto_path from public.bookings where id = booking_id) <> 'bookings/original.jpg'
+    or (select count(*) from public.payments where payments.booking_id = workflow.booking_id) <> 1 then
+    raise exception 'The replay changed the photo or payment';
+  end if;
+  begin
+    perform public.reserve_public_space(booking_id, slot_id, 'Changed member', '9990000000',
+      email, 'biometric', null, repeat('b', 64));
+    raise exception 'A changed request was accepted with the original booking ID';
+  exception when unique_violation then
+    if sqlerrm <> 'booking_attempt_conflict' then raise; end if;
+  end;
   begin
     perform public.reserve_space(gen_random_uuid(), slot_id, 'Test guest', '9990000001',
       'second@example.invalid', 'biometric', null);
@@ -59,7 +77,8 @@ begin
   if exists (select 1 from public.bookings where id = booking_id) then
     raise exception 'An unrelated member can see the booking';
   end if;
-  if has_function_privilege(current_user, 'public.activate_booking(uuid,boolean)', 'execute') then
+  if has_function_privilege(current_user, 'public.activate_booking(uuid,boolean)', 'execute')
+    or has_function_privilege(current_user, 'public.reserve_public_space(uuid,uuid,text,text,text,text,text,text)', 'execute') then
     raise exception 'A member can invoke the privileged activation function';
   end if;
 
@@ -73,6 +92,10 @@ begin
 
   reset role;
   set local role service_role;
+  if (public.reserve_public_space(booking_id, slot_id, 'Test member', '9990000000',
+        email, 'biometric', null, repeat('a', 64))->>'status') <> 'approved' then
+    raise exception 'A replay did not return the current booking status';
+  end if;
   renewal_id := public.request_space_renewal(member_id);
   if public.request_space_renewal(member_id) <> renewal_id then
     raise exception 'A repeated renewal created another booking';
@@ -115,5 +138,5 @@ begin
 end;
 $workflow$;
 
-select 'PASS: capacity, payment retry, booking claim, renewal, RLS, face sync, and occupancy' as result;
+select 'PASS: booking replay, capacity, payment retry, booking claim, renewal, RLS, face sync, and occupancy' as result;
 rollback;

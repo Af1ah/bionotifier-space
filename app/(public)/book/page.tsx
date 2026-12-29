@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   Alert, Box, Button, Checkbox, Container, FileInput, Group, Loader, Radio, SegmentedControl,
@@ -8,6 +8,7 @@ import {
 } from "@mantine/core";
 import { IconUpload } from "@tabler/icons-react";
 import { submitBooking } from "@/lib/data/actions";
+import type { BookingStatus } from "@/lib/types";
 import { useSpaceData } from "@/lib/data/space";
 import { BrandLogo } from "@/components/BrandLogo";
 import { DemoBar } from "@/components/DemoBar";
@@ -18,7 +19,8 @@ export default function PublicBookingPage() {
   const [passType, setPassType] = useState<"biometric" | "qr">("biometric");
   const [selfie, setSelfie] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [status, setStatus] = useState<"approved" | "pending" | null>(null);
+  const [status, setStatus] = useState<BookingStatus | null>(null);
+  const attempt = useRef<{ details: string; photo: File | null; id: string } | null>(null);
   const [issue, setIssue] = useState("");
   const slot = state.slots.find((item) => item.id === selectedSlotId) ?? state.slots[0];
 
@@ -29,13 +31,17 @@ export default function PublicBookingPage() {
     setIssue("");
     setSubmitting(true);
     try {
-      const result = await submitBooking({
+      const input = {
         fullName: String(fields.get("name") ?? "").trim(),
         phone: String(fields.get("phone") ?? "").trim(),
         email: String(fields.get("email") ?? "").trim(),
-        slotId: slot.id, passType, photo: selfie,
-      });
-      setStatus(result === "approved" ? "approved" : "pending");
+        slotId: slot.id, passType, photo: passType === "biometric" ? selfie : null,
+      };
+      const details = JSON.stringify([input.fullName, input.phone, input.email, input.slotId, input.passType]);
+      if (attempt.current?.details !== details || attempt.current.photo !== input.photo) {
+        attempt.current = { details, photo: input.photo, id: crypto.randomUUID() };
+      }
+      setStatus(await submitBooking({ ...input, requestId: attempt.current.id }));
     } catch (error) {
       setIssue(error instanceof Error ? error.message : "Booking is unavailable. Try again.");
     } finally {
@@ -53,7 +59,7 @@ export default function PublicBookingPage() {
           </Group>
           {status ? (
             <Stack gap="sm" role="status">
-              <Title order={1}>{status === "approved" ? "Booking confirmed" : "Booking request received"}</Title>
+              <Title order={1}>{status === "approved" ? "Booking confirmed" : status === "rejected" ? "Booking declined" : "Booking request received"}</Title>
               <Text c="dimmed">
                 Use the email you entered to sign in and see your booking and payment status.
               </Text>

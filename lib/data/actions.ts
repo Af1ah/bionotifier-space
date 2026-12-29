@@ -89,6 +89,7 @@ export function saveSlot(input: Omit<Slot, "id" | "description" | "currency">, i
 }
 
 export async function submitBooking(input: {
+  requestId: string;
   fullName: string; phone: string; email: string; slotId: string; passType: Booking["passType"]; photo: File | null;
 }): Promise<Booking["status"]> {
   if (demoMode) return demo.createPublicBooking({ ...input, biophotoPath: null }).status;
@@ -99,7 +100,9 @@ export async function submitBooking(input: {
   form.set("slotId", input.slotId);
   form.set("passType", input.passType);
   if (input.photo && input.passType === "biometric") form.set("photo", input.photo);
-  const response = await fetch("/api/bookings/public", { method: "POST", body: form });
+  const response = await fetch("/api/bookings/public", {
+    method: "POST", headers: { "Idempotency-Key": input.requestId }, body: form,
+  });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error ?? "Could not submit booking.");
   return result.booking.status;

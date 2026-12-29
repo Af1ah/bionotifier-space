@@ -60,6 +60,10 @@ Open [localhost:3000](http://localhost:3000). Submit a booking, mark it paid fro
 
 [BioNotifier API reference](https://bionotifier.in/openapi.json) · [Supabase Next.js Auth setup](https://supabase.com/docs/guides/auth/server-side/nextjs)
 
+### Booking retries
+
+If a booking confirmation is interrupted, keep the page open and submit the unchanged form again. The retry returns the existing booking when the first request reached the database. API callers can do the same by sending the same UUID in the `Idempotency-Key` header with identical booking details and photo bytes. Use a new key when submitting different details.
+
 ### Enrollment photos
 
 Use a clear, front-facing JPEG, PNG, or WebP image at least 160 × 160 pixels and up to 2 MiB. BioNotifier checks that the photo contains a face before queueing it. If BioNotifier rejects it, the booking shows a failed sync for the owner to review or handle in person.
@@ -111,7 +115,7 @@ Run [the workflow check](tests/live-workflows.sql) in the SQL Editor of a migrat
 psql "$SPACE_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/live-workflows.sql
 ```
 
-The check uses synthetic accounts and rolls back its fixtures. It verifies capacity limits, payment retries and confirmation times, booking claims, renewal, row-level security, and how face punches affect device sync and occupancy.
+The check uses synthetic accounts and rolls back its fixtures. It verifies booking replays, capacity limits, payment retries and confirmation times, booking claims, renewal, row-level security, and how face punches affect device sync and occupancy.
 
 ### Development
 
