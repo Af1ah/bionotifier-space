@@ -7,6 +7,11 @@ import type { AdmsOperation, CommandState, DeviceConnection, DeviceRecord } from
 import { liveAction, reportAction } from "./actions";
 import { demoMode } from "./mode";
 
+export function defaultTerminalTimeZone() {
+  return process.env.NEXT_PUBLIC_VENUE_TIME_ZONE?.trim()
+    || (demoMode ? "Asia/Kolkata" : Intl.DateTimeFormat().resolvedOptions().timeZone);
+}
+
 export function useDeviceList(localDevices: DeviceRecord[]) {
   const [remote, setRemote] = useState<{ devices: DeviceRecord[]; error: boolean; loaded: boolean }>({
     devices: [], error: false, loaded: false,

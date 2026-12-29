@@ -7,6 +7,7 @@ import {
   buildIdempotencyKey,
 } from "../lib/bionotifier/signature.ts";
 import { createPunchDirectionResolver, decodePunchDirection } from "../lib/bionotifier/punch-direction.ts";
+import { formatTerminalExpiry } from "../lib/bionotifier/validity.ts";
 import {
   LIST_PAGE_SIZE,
   MAX_LIST_LIMIT,
@@ -67,6 +68,14 @@ test("decodePunchDirection maps ADMS/Frappe codes accurately", () => {
   assert.equal(decodePunchDirection(1), "OUT");
   assert.equal(decodePunchDirection(2), "OUT");
   assert.equal(decodePunchDirection(5), "OUT");
+});
+
+test("terminal expiry uses the selected time zone, including midnight and daylight saving", () => {
+  assert.equal(formatTerminalExpiry("2026-12-29T18:30:00Z", "Asia/Kolkata"), "2026-12-30T00:00:00");
+  assert.equal(formatTerminalExpiry("2026-07-01T21:00:00Z", "America/New_York"), "2026-07-01T17:00:00");
+  assert.equal(formatTerminalExpiry("2026-12-01T21:00:00Z", "America/New_York"), "2026-12-01T16:00:00");
+  assert.equal(formatTerminalExpiry("2026-12-29T18:30:00Z", "Invalid/Zone"), null);
+  assert.equal(formatTerminalExpiry("invalid", "UTC"), null);
 });
 
 test("dedicated readers override ambiguous punch codes and unconfigured readers stay out of occupancy", () => {

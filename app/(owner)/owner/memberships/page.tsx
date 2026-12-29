@@ -21,8 +21,27 @@ import { revokeMembership } from "@/lib/data/actions";
 import { allowListValue, paginateSlice, sanitizeSearch } from "@/lib/list-utils";
 import { OwnerBookingNavigation } from "@/components/OwnerBookingNavigation";
 import { StateText } from "@/components/StateText";
+import type { Membership } from "@/lib/types";
+import { TerminalExpiryModal } from "./TerminalExpiryModal";
 
 const STATUS_ALLOW_LIST = ["all", "active", "expiring_soon", "expired", "revoked"] as const;
+
+function MembershipActions({ membership, onExpiry }: { membership: Membership; onExpiry?: () => void }) {
+  if (membership.deviceBlocked || membership.status === "revoked") return null;
+  return (
+    <Menu position="bottom-end" withinPortal>
+      <Menu.Target>
+        <ActionIcon variant="subtle" aria-label={`Actions for ${membership.userName}`}>
+          <IconDots size={16} />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {onExpiry && <Menu.Item onClick={onExpiry}>Terminal expiry</Menu.Item>}
+        <Menu.Item color="red" onClick={() => revokeMembership(membership.id)}>Revoke access</Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  );
+}
 
 export default function OwnerMembershipsPage() {
   const state = useSpaceState();
@@ -33,6 +52,20 @@ export default function OwnerMembershipsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_ALLOW_LIST)[number]>("all");
   const [page, setPage] = useState(1);
+  const [expiryUserId, setExpiryUserId] = useState<string>();
+
+  const latestByUser = new Map<string, Membership>();
+  for (const membership of state.memberships) {
+    if (membership.deviceBlocked || !membership.bionotifierUid || !["active", "expiring_soon"].includes(membership.status)) continue;
+    const current = latestByUser.get(membership.userId);
+    if (!current || Date.parse(membership.validUntil) > Date.parse(current.validUntil)) {
+      latestByUser.set(membership.userId, membership);
+    }
+  }
+  const expiryMembership = expiryUserId ? latestByUser.get(expiryUserId) : undefined;
+  const expiryAction = (membership: Membership) => latestByUser.get(membership.userId)?.id === membership.id
+    ? () => setExpiryUserId(membership.userId)
+    : undefined;
 
   const query = sanitizeSearch(search).toLowerCase();
   const filtered = state.memberships.filter((m) => {
@@ -130,23 +163,7 @@ export default function OwnerMembershipsPage() {
                     <StateText value={m.deviceBlocked ? "blocked" : m.status} />
                   </td>
                   <td style={{ textAlign: "right" }}>
-                    {!m.deviceBlocked && (
-                      <Menu position="bottom-end" withinPortal>
-                        <Menu.Target>
-                          <ActionIcon variant="subtle" aria-label={`Actions for ${m.userName}`}>
-                            <IconDots size={16} />
-                          </ActionIcon>
-                        </Menu.Target>
-                        <Menu.Dropdown>
-                          <Menu.Item
-                            color="red"
-                            onClick={() => revokeMembership(m.id)}
-                          >
-                            Revoke access
-                          </Menu.Item>
-                        </Menu.Dropdown>
-                      </Menu>
-                    )}
+                    <MembershipActions membership={m} onExpiry={expiryAction(m)} />
                   </td>
                 </tr>
               ))}
@@ -169,20 +186,7 @@ export default function OwnerMembershipsPage() {
                 </Text>
                 <StateText value={m.deviceBlocked ? "blocked" : m.status} />
               </Stack>
-              {!m.deviceBlocked && (
-                <Menu position="bottom-end" withinPortal>
-                  <Menu.Target>
-                    <ActionIcon variant="subtle" aria-label={`Actions for ${m.userName}`}>
-                      <IconDots size={16} />
-                    </ActionIcon>
-                  </Menu.Target>
-                  <Menu.Dropdown>
-                    <Menu.Item color="red" onClick={() => revokeMembership(m.id)}>
-                      Revoke access
-                    </Menu.Item>
-                  </Menu.Dropdown>
-                </Menu>
-              )}
+              <MembershipActions membership={m} onExpiry={expiryAction(m)} />
             </div>
           ))}
         </div>
@@ -208,6 +212,7 @@ export default function OwnerMembershipsPage() {
           </Button>
         </Group>
       )}
+      {expiryMembership && <TerminalExpiryModal membership={expiryMembership} onClose={() => setExpiryUserId(undefined)} />}
     </Stack>
   );
 }
