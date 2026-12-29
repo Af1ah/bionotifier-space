@@ -20,7 +20,7 @@ Open [localhost:3000](http://localhost:3000). Submit a booking, mark it paid fro
 
 ## Set up a live venue
 
-1. Create a dedicated Supabase project and apply both SQL migrations in `supabase/migrations/` in order. The schema protects member data with RLS and stores photos in a private bucket. The Realtime publication includes the aggregate occupancy count and dashboard changes.
+1. Create a dedicated Supabase project and apply the SQL migrations in `supabase/migrations/` in order. The schema protects member data with RLS and stores photos in a private bucket. The Realtime publication includes the aggregate occupancy count and dashboard changes.
 2. Set `NEXT_PUBLIC_DEMO_MODE=false`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` before building. Keep the Supabase secret key and all webhook and BioNotifier credentials on the server.
 3. Configure Supabase Auth email sign-in, including the site URL and allowed `/auth/callback` URLs. Create your owner's Auth account and add its user ID to `public.profiles` with `role = 'owner'`, `full_name`, and `phone`. Members sign in with their booking email to claim requests. Add a bookable slot under **Owner → Slots**.
 4. Register the eSSL terminal in [BioNotifier](https://bionotifier.in/docs). Use a device-manage API key for `BIONOTIFIER_API_KEY`, and copy the registered device ID to `BIONOTIFIER_DEVICE_ID`. Reserve PINs **800000–899999** for this venue on the device before enabling enrollment. Use a terminal that supports AI face-photo enrollment. A workspace with existing users should use a separate device or reserve a collision-free range in the migration.
@@ -52,8 +52,9 @@ Test the flow with your configured device before using the starter for access co
 ### Release checks
 
 - Verified build, lint, and unit tests, plus owner, member, and booking flows in Chromium at mobile and desktop viewport sizes.
-- Verified the migrations locally for capacity, payment confirmation, booking claims, RLS, renewal, punch deduplication, and occupancy.
-- Hosted Supabase setup, the physical eSSL test, and the 60-second hardware recording require a configured venue and terminal.
+- Verified capacity, payment confirmation, booking claims, RLS, renewal, punch deduplication, and occupancy in a local Postgres runtime.
+- Applied the migrations through Supabase MCP and verified hosted capacity, payment confirmation, punch deduplication and occupancy in a rolled-back transaction.
+- The physical eSSL test and 60-second hardware recording require a configured venue and terminal.
 
 ### Development
 
