@@ -331,9 +331,3 @@ export async function getAccessTimers(deviceId: string, pin: string) {
     `/users/${encodeURIComponent(pin)}/access/timers?${query}`
   );
 }
-
-export async function cancelScheduledBlock(pin: string, timerId: string) {
-  await apiFetch<unknown>(`/users/${encodeURIComponent(pin)}/access/timers/${encodeURIComponent(timerId)}`, {
-    method: "DELETE",
-  });
-}

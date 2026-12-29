@@ -15,6 +15,7 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
+import { useMounted } from "@mantine/hooks";
 import { IconDots, IconSearch } from "@tabler/icons-react";
 import { revokeMembership } from "@/lib/data/actions";
 import { allowListValue, paginateSlice, sanitizeSearch } from "@/lib/list-utils";
@@ -25,6 +26,10 @@ const STATUS_ALLOW_LIST = ["all", "active", "expiring_soon", "expired", "revoked
 
 export default function OwnerMembershipsPage() {
   const state = useSpaceState();
+  const mounted = useMounted();
+  const formatExpiry = (value: string) => mounted ? new Date(value).toLocaleString(undefined, {
+    year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+  }) : "—";
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_ALLOW_LIST)[number]>("all");
   const [page, setPage] = useState(1);
@@ -53,6 +58,7 @@ export default function OwnerMembershipsPage() {
       </Group>
 
       <OwnerBookingNavigation current="memberships" />
+      <Text size="sm" c="dimmed">Set or renew each user’s validity on the terminal using the membership end date.</Text>
       <div className="bn-toolbar-2">
         <TextInput
           aria-label="Search memberships"
@@ -115,7 +121,7 @@ export default function OwnerMembershipsPage() {
                   </td>
                   <td>
                     <Text size="sm" c="dimmed" className="bn-tabular">
-                      {new Date(m.validUntil).toLocaleDateString()}
+                      {formatExpiry(m.validUntil)}
                     </Text>
                   </td>
                   <td>
@@ -155,6 +161,9 @@ export default function OwnerMembershipsPage() {
                 </Text>
                 <Text size="xs" ff="monospace" c="dimmed">
                   PIN {m.bionotifierUid} · {m.userPhone}
+                </Text>
+                <Text size="xs" c="dimmed">
+                  Valid until {formatExpiry(m.validUntil)}
                 </Text>
                 <StateText value={m.deviceBlocked ? "blocked" : m.status} />
               </Stack>

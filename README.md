@@ -40,6 +40,14 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). Submit a booking, mark it paid from the owner dashboard, and switch to the member area. Use the floating demo menu to simulate entry and exit punches or reset the local data. Demo state lives in the browser and requires no Supabase project or BioNotifier account.
 
+## Device prerequisites
+
+- A compatible eSSL, ZKTeco, or Matrix COSEC biometric terminal. Add it to BioNotifier and follow the connection settings for its model.
+- Stable power and internet access at the terminal. Use a wired network if available and keep the device online so it can sync and deliver punches. The supported direct cloud setup works without a public static IP, an always-on computer, or local bridge software.
+- For flap barrier automation, use a compatible reader and barrier controller. For bidirectional entry and exit tracking, connect the directional inputs and test both directions at the venue.
+
+[BioNotifier flap barrier guide](https://bionotifier.in/blog/essl-flap-barrier-biometric-terminals) · [Matrix COSEC connection guide](https://bionotifier.in/docs/matrix)
+
 ## Set up a live venue
 
 1. Create a dedicated Supabase project and apply the SQL migrations in `supabase/migrations/` in order. The schema protects member data with RLS and stores photos in a private bucket. The Realtime publication includes the aggregate occupancy count and dashboard changes.
@@ -47,10 +55,21 @@ Open [localhost:3000](http://localhost:3000). Submit a booking, mark it paid fro
 3. Configure Supabase Auth email sign-in, including the site URL and allowed `/auth/callback` URLs. Create your owner's Auth account and add its user ID to `public.profiles` with `role = 'owner'`, `full_name`, and `phone`. Members sign in with their booking email to claim requests. Add a bookable slot under **Owner → Slots**.
 4. Register the eSSL terminal in [BioNotifier](https://bionotifier.in/docs). Use a device-manage API key for `BIONOTIFIER_API_KEY`, and copy the registered device ID to `BIONOTIFIER_DEVICE_ID`. Reserve PINs **800000–899999** for this venue on the device before enabling enrollment. Use a terminal that supports AI face-photo enrollment. A workspace with existing users should use a separate device or reserve a collision-free range in the migration.
 5. In BioNotifier, configure a signed punch webhook at `https://<app-host>/api/webhooks/bionotifier` and set the same secret in `BIONOTIFIER_WEBHOOK_SECRET`. Run **Owner → Devices → Test webhook** and check delivery in BioNotifier. Use separate entry and exit punch statuses on the terminal. For multiple readers, set `BIONOTIFIER_PUNCH_DEVICE_IDS` to their comma-separated device IDs so occupancy only includes this venue.
-6. For unattended enrollment, configure a scheduler to send `GET /api/devices/sync` every minute with `Authorization: Bearer <CRON_SECRET>`. The same queue can be advanced with **Sync pending devices**. Device user creation, photo delivery, and expiry timers go through the public BioNotifier API. A face punch from the configured terminal confirms sync.
+6. For unattended enrollment, configure a scheduler to send `GET /api/devices/sync` every minute with `Authorization: Bearer <CRON_SECRET>`. The same queue can be advanced with **Sync pending devices**. Device user creation and photo delivery go through the public BioNotifier API. Set the user’s expiry separately as described below. A face punch from the configured terminal confirms sync.
 7. Set the optional Upstash Redis environment variables for per-IP and per-phone booking limits across instances. In-memory limits cover local development.
 
 [BioNotifier API reference](https://bionotifier.in/openapi.json) · [Supabase Next.js Auth setup](https://supabase.com/docs/guides/auth/server-side/nextjs)
+
+### User validity and expiration
+
+Use the device’s native validity or expiration rule wherever the terminal supports it. The membership end date appears under **Owner → Bookings → Memberships**. Set the terminal’s clock and time zone, apply the expiry to the user, and update it when the membership renews.
+
+- **eSSL and ZKTeco (ADMS).** On qualified firmware, enable expiration for the user on the physical terminal once. In the terminal or qualified BioNotifier operator workflow, set date-and-time validity using the terminal’s local time. The starter leaves this operator step to the venue.
+- **Matrix COSEC.** Use BioNotifier’s `set_user_validity` command with `user_id` and `expires_on` in `YYYY-MM-DD` format. Matrix uses a calendar date, so verify the exact cutoff on your terminal if memberships expire at a specific hour.
+
+If your eSSL model lacks native user expiration, BioNotifier supports scheduled blocking and unblocking as a fallback. Configure it in BioNotifier if you need it and verify the rule on the terminal. Review any existing timers when moving to native validity.
+
+[BioNotifier user expiration](https://bionotifier.in/docs/expiration) · [Matrix commands](https://bionotifier.in/docs/matrix/commands)
 
 ### Payments
 
@@ -69,7 +88,7 @@ Your payment bridge verifies the provider's event and checks the amount and curr
 
 ### Terminal verification
 
-Test the flow with your configured device before using the starter for access control. Book with a test member, record payment, confirm face enrollment, and check that an entry and exit update occupancy. Check expiry and revoke behavior on the terminal, including the offline case. Use BioNotifier to review device failures and restore access after a previously scheduled block has started. The QR preview is labeled **Pending (later)** until barrier QR verification is installed.
+Test the flow with your configured device before using the starter for access control. Book with a test member, record payment, confirm face enrollment, set native expiry, and check that an entry and exit update occupancy. Confirm the terminal denies access after expiry and accepts a valid renewal. Use BioNotifier to review device failures and restore access after a previously scheduled block has started. The QR preview is labeled **Pending (later)** until barrier QR verification is installed.
 
 ### Release checks
 
