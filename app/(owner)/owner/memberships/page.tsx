@@ -58,7 +58,9 @@ export default function OwnerMembershipsPage() {
       </Group>
 
       <OwnerBookingNavigation current="memberships" />
-      <Text size="sm" c="dimmed">Set or renew each user’s validity on the terminal using the membership end date.</Text>
+      <Text size="sm" c="dimmed">
+        Set terminal validity using the membership end date. On supported modern eSSL firmware, the per-user expiration toggle is optional.
+      </Text>
       <div className="bn-toolbar-2">
         <TextInput
           aria-label="Search memberships"

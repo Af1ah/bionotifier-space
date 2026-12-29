@@ -20,13 +20,9 @@ async function run() {
   for (const { id } of data) {
     checked += 1;
     try {
-      await processEnrollment(admin, id);
+      await processEnrollment(admin, id, { respectSchedule: true });
     } catch (error) {
       failed += 1;
-      const retryAfter = error instanceof BioNotifierApiError ? error.retryAfterSeconds ?? 0 : 0;
-      const retryAt = new Date(Date.now() + Math.max(300, retryAfter) * 1000).toISOString();
-      const { error: retryError } = await admin.from("bookings").update({ device_job_after: retryAt }).eq("id", id);
-      if (retryError) throw retryError;
       if (error instanceof BioNotifierApiError && error.status === 429) break;
     }
   }

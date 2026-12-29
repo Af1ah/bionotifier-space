@@ -1,7 +1,9 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { verifyBioNotifierSignature } from "@/lib/bionotifier/signature";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { demoMode } from "@/lib/data/mode";
+import { processEnrollment } from "@/lib/data/device-jobs";
 
 const paymentSchema = z.object({
   paymentId: z.uuid(),
@@ -43,6 +45,15 @@ export async function POST(request: Request) {
     if (status === "failed") return Response.json({ accepted: true });
     const activation = await admin.rpc("activate_booking", { p_booking: bookingId, p_auto_only: true });
     if (activation.error) throw activation.error;
+    if (activation.data === "approved" && process.env.BIONOTIFIER_DEVICE_ID && process.env.BIONOTIFIER_API_KEY) {
+      after(async () => {
+        try {
+          await processEnrollment(admin, bookingId, { respectSchedule: true });
+        } catch {
+          console.error("Automatic enrollment could not advance for a paid booking.");
+        }
+      });
+    }
     return Response.json({ accepted: true, bookingStatus: activation.data });
   } catch {
     return Response.json({ error: "Try delivering the payment event again." }, { status: 503 });

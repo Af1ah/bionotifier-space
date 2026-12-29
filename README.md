@@ -72,7 +72,7 @@ Use a clear, front-facing JPEG, PNG, or WebP image at least 160 × 160 pixels an
 
 Use the device’s native validity or expiration rule wherever the terminal supports it. The membership end date appears under **Owner → Bookings → Memberships**. Set the terminal’s clock and time zone, apply the expiry to the user, and update it when the membership renews.
 
-- **eSSL and ZKTeco (ADMS).** Set date-and-time validity using the terminal’s local time, either on the device or through a qualified BioNotifier operator workflow. Supported modern firmware can apply native expiry directly. Enable expiration on the user’s terminal profile only if that model and firmware require the extra step. Verify the saved validity and test the cutoff on the device.
+- **eSSL and ZKTeco (ADMS).** Use the terminal or a qualified BioNotifier operator workflow to set date-and-time validity in the terminal’s local time. The per-user **Enable expiration** setting is optional on supported modern eSSL firmware. Enable it if your model and firmware require it. Verify the saved validity and test the cutoff on the device.
 - **Matrix COSEC.** Use BioNotifier’s `set_user_validity` command with `user_id` and `expires_on` in `YYYY-MM-DD` format. Matrix uses a calendar date, so verify the exact cutoff on your terminal if memberships expire at a specific hour.
 
 If your eSSL model lacks native user expiration, BioNotifier supports scheduled blocking and unblocking as a fallback. Configure it in BioNotifier if you need it and verify the rule on the terminal. Review any existing timers when moving to native validity.
@@ -94,7 +94,7 @@ Use **Mark paid & enroll** for a cash or UPI payment you have verified. A paymen
 
 Members can open or download a receipt from **Payments** once a payment is recorded. Receipts show the confirmation time when it is available.
 
-Your payment bridge verifies the provider's event and checks the amount and currency against the app's payment row before forwarding. Auto-approval requires a paid booking, an auto-approve slot, and a verified member account. Hosted checkout depends on your payment provider.
+Your payment bridge verifies the provider's event and checks the amount and currency against the app's payment row before forwarding. Auto-approval requires a paid booking, an auto-approve slot, and a verified member account. Once the webhook approves a booking with a face photo, it can start enrollment after acknowledging the payment. The scheduled sync continues enrollment and picks up paid bookings approved when a member claims them. Hosted checkout depends on your payment provider.
 
 ### Terminal verification
 

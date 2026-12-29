@@ -16,7 +16,11 @@ function nextAttempt() {
   return new Date(Date.now() + 60_000).toISOString();
 }
 
-export async function processEnrollment(admin: Admin, bookingId: string): Promise<string> {
+export async function processEnrollment(
+  admin: Admin,
+  bookingId: string,
+  { respectSchedule = false } = {},
+): Promise<string> {
   const reference = await admin.from("bookings").select("user_id").eq("id", bookingId).single();
   const userId = reference.data?.user_id;
   if (reference.error || !userId) throw new Error("Approve a linked booking before enrolling.");
@@ -43,6 +47,10 @@ export async function processEnrollment(admin: Admin, bookingId: string): Promis
     if (booking.device_sync_status === "synced") return "Biometric access is already synced.";
     if (booking.photo_queued_at) {
       return "Face photo queued. Set the user's expiry on the terminal. The first face punch confirms sync.";
+    }
+    if (respectSchedule && (booking.device_sync_status !== "pending"
+      || (booking.device_job_after && Date.parse(booking.device_job_after) > Date.now()))) {
+      return "Device sync is not due.";
     }
 
     const device = deviceId();
@@ -108,6 +116,13 @@ export async function processEnrollment(admin: Admin, bookingId: string): Promis
     }
     await updateBooking(admin, bookingId, { photo_queued_at: queuedAt, enrollment_device_id: device, device_sync_status: "pending" });
     return "Face photo queued. Set the user's expiry on the terminal. The first face punch confirms sync.";
+  } catch (error) {
+    if (respectSchedule) {
+      const retryAfter = error instanceof BioNotifierApiError ? error.retryAfterSeconds ?? 0 : 0;
+      const retryAt = new Date(Date.now() + Math.max(300, retryAfter) * 1000).toISOString();
+      await updateBooking(admin, bookingId, { device_job_after: retryAt });
+    }
+    throw error;
   } finally {
     await admin.from("profiles").update({ device_lease_until: null })
       .eq("id", userId).eq("device_lease_until", expiresAt);
