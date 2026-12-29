@@ -12,6 +12,7 @@ const WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_REQUESTS = 5;
 
 const memoryBuckets = new Map<string, number[]>();
+let lastCleanupAt = 0;
 
 let upstashLimiter: Ratelimit | null = null;
 
@@ -49,6 +50,13 @@ export async function checkPublicBookingRateLimit(key: string): Promise<RateLimi
 
   const now = Date.now();
   const windowStart = now - WINDOW_MS;
+  if (now - lastCleanupAt >= WINDOW_MS) {
+    for (const [bucket, timestamps] of memoryBuckets) {
+      if (timestamps.at(-1)! <= windowStart) memoryBuckets.delete(bucket);
+    }
+    lastCleanupAt = now;
+  }
+
   const history = (memoryBuckets.get(key) ?? []).filter((ts) => ts > windowStart);
 
   if (history.length >= MAX_REQUESTS) {

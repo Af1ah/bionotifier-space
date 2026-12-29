@@ -140,7 +140,14 @@ export function useSpaceData(scope: Scope) {
     channel.subscribe((status) => { if (status === "SUBSCRIBED") queue(); });
 
     async function start() {
-      if (scope === "client") await client.rpc("claim_space_bookings");
+      if (scope === "client") {
+        const result = await client.rpc("claim_space_bookings");
+        if (result.error && active) {
+          setLoading(false);
+          setError(true);
+          return;
+        }
+      }
       if (active) void refresh();
     }
     void start();

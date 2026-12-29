@@ -11,6 +11,7 @@ import type {
   Slot,
 } from "@/lib/types";
 import { createSeedState } from "./seed";
+import { simulateCommandDelivery } from "@/lib/bionotifier/mock";
 
 const STORAGE_KEY = "bionotifier-space-demo-v1";
 const ADMS_SNAPSHOT_MAX_AGE_MS = 5 * 60 * 1000;
@@ -71,15 +72,17 @@ function update(updater: (prev: DemoState) => DemoState) {
   persist(next);
 }
 
+function subscribeClock(listener: () => void) {
+  const id = window.setInterval(listener, 30_000);
+  return () => window.clearInterval(id);
+}
+
+function readClock() {
+  return Math.floor(Date.now() / 30_000) * 30_000;
+}
+
 export function useNowMs(): number | null {
-  return useSyncExternalStore(
-    (cb) => {
-      const id = window.setInterval(cb, 30_000);
-      return () => window.clearInterval(id);
-    },
-    () => Date.now(),
-    () => null
-  );
+  return useSyncExternalStore(subscribeClock, readClock, () => null);
 }
 
 export function useDemoState(enabled = true): DemoState {
@@ -266,15 +269,7 @@ export function queueSimulatedCommand(input: {
     },
   }));
 
-  // Simulate bounded polling progression (queued -> delivered -> acknowledged)
-  if (typeof window !== "undefined") {
-    window.setTimeout(() => {
-      advanceCommandState(command.id, "delivered");
-    }, 550);
-    window.setTimeout(() => {
-      advanceCommandState(command.id, "acknowledged");
-    }, 1250);
-  }
+  simulateCommandDelivery((status) => advanceCommandState(command.id, status));
 
   return { command, replayed: false };
 }

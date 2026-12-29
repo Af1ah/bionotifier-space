@@ -57,11 +57,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ accepted: true, batch_id: batchId }, { status: 200 });
   }
 
+  const allowedDevices = new Set((process.env.BIONOTIFIER_PUNCH_DEVICE_IDS
+    || process.env.BIONOTIFIER_DEVICE_ID || "").split(",").map((id) => id.trim()).filter(Boolean));
+  if (!allowedDevices.size) {
+    return NextResponse.json({ error: "Configure the venue's punch devices." }, { status: 503 });
+  }
+
   try {
     const admin = createAdminSupabaseClient();
     const { error } = await admin.rpc("ingest_space_punches", {
       p_batch: batchId,
-      p_punches: punches.map((punch) => ({
+      p_punches: punches.filter((punch) => allowedDevices.has(punch.device_id)).map((punch) => ({
         external_punch_id: punch.id,
         pin: punch.pin,
         device_id: punch.device_id,
