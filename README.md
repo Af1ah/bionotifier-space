@@ -97,6 +97,16 @@ Test the flow with your configured device before using the starter for access co
 - Applied the migrations through Supabase MCP and verified hosted capacity, payment confirmation, punch deduplication and occupancy in a rolled-back transaction.
 - The physical eSSL test and 60-second hardware recording require a configured venue and terminal.
 
+### Database smoke test
+
+Run [the workflow check](tests/live-workflows.sql) in the SQL Editor of a migrated staging Supabase project, or run it as the database owner from the repository root:
+
+```sh
+psql "$SPACE_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/live-workflows.sql
+```
+
+The check uses synthetic accounts and rolls back its fixtures. It verifies capacity limits, payment retries, booking claims, renewal, row-level security, and how face punches affect device sync and occupancy.
+
 ### Development
 
 ```sh
