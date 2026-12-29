@@ -98,7 +98,7 @@ export default function PublicBookingPage() {
                     <>
                       <FileInput
                         label="Selfie for face enrollment"
-                        description="Optional. Use JPEG, PNG or WebP up to 2 MiB."
+                        description="Optional. Use a clear, front-facing JPEG, PNG or WebP, at least 160 × 160 pixels and up to 2 MiB."
                         placeholder="Take or upload a photo"
                         accept="image/jpeg,image/png,image/webp"
                         capture="user"

@@ -3,6 +3,7 @@ import { requireOwner } from "@/lib/data/auth";
 import { demoMode } from "@/lib/data/mode";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { processEnrollment } from "@/lib/data/device-jobs";
+import { BioNotifierApiError } from "@/lib/bionotifier/real";
 
 async function run() {
   const admin = createAdminSupabaseClient();
@@ -15,15 +16,21 @@ async function run() {
   if (error) throw error;
 
   let failed = 0;
+  let checked = 0;
   for (const { id } of data) {
+    checked += 1;
     try {
       await processEnrollment(admin, id);
-    } catch {
+    } catch (error) {
       failed += 1;
-      await admin.from("bookings").update({ device_job_after: new Date(Date.now() + 300_000).toISOString() }).eq("id", id);
+      const retryAfter = error instanceof BioNotifierApiError ? error.retryAfterSeconds ?? 0 : 0;
+      const retryAt = new Date(Date.now() + Math.max(300, retryAfter) * 1000).toISOString();
+      const { error: retryError } = await admin.from("bookings").update({ device_job_after: retryAt }).eq("id", id);
+      if (retryError) throw retryError;
+      if (error instanceof BioNotifierApiError && error.status === 429) break;
     }
   }
-  return Response.json({ message: `Checked ${data.length} device jobs. ${failed} will retry.` });
+  return Response.json({ message: `Checked ${checked} device jobs. ${failed} will retry.` });
 }
 
 export async function GET(request: Request) {

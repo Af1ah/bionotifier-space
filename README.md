@@ -60,6 +60,10 @@ Open [localhost:3000](http://localhost:3000). Submit a booking, mark it paid fro
 
 [BioNotifier API reference](https://bionotifier.in/openapi.json) · [Supabase Next.js Auth setup](https://supabase.com/docs/guides/auth/server-side/nextjs)
 
+### Enrollment photos
+
+Use a clear, front-facing JPEG, PNG, or WebP image at least 160 × 160 pixels and up to 2 MiB. BioNotifier checks that the photo contains a face before queueing it. If BioNotifier rejects it, the booking shows a failed sync for the owner to review or handle in person.
+
 ### User validity and expiration
 
 Use the device’s native validity or expiration rule wherever the terminal supports it. The membership end date appears under **Owner → Bookings → Memberships**. Set the terminal’s clock and time zone, apply the expiry to the user, and update it when the membership renews.
