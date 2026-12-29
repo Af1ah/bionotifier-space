@@ -2,6 +2,8 @@
 
 A mobile-first starter for a single venue. Members book a slot and see their access pass and live occupancy. Owners record payment, approve bookings, and manage eSSL biometric access.
 
+[Try the live demo](https://bionotifier-space.vercel.app) · [Browse the source](https://github.com/Af1ah/bionotifier-space)
+
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FAf1ah%2Fbionotifier-space&env=NEXT_PUBLIC_DEMO_MODE&envDefaults=%7B%22NEXT_PUBLIC_DEMO_MODE%22%3A%22true%22%7D)
 
 ## Run the demo
@@ -46,6 +48,12 @@ Your payment bridge verifies the provider's event and checks the amount and curr
 ### Terminal verification
 
 Test the flow with your configured device before using the starter for access control. Book with a test member, record payment, confirm face enrollment, and check that an entry and exit update occupancy. Check expiry and revoke behavior on the terminal, including the offline case. Use BioNotifier to review device failures and restore access after a previously scheduled block has started. The QR preview is labeled **Pending (later)** until barrier QR verification is installed.
+
+### Release checks
+
+- Verified build, lint, and unit tests, plus owner, member, and booking flows in Chromium at mobile and desktop viewport sizes.
+- Verified the migrations locally for capacity, payment confirmation, booking claims, RLS, renewal, punch deduplication, and occupancy.
+- Hosted Supabase setup, the physical eSSL test, and the 60-second hardware recording require a configured venue and terminal.
 
 ### Development
 
