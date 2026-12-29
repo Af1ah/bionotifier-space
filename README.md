@@ -1,0 +1,60 @@
+# BioNotifier Space
+
+A mobile-first starter for a single venue. Members book a slot and see their access pass and live occupancy. Owners record payment, approve bookings, and manage eSSL biometric access.
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FAf1ah%2Fbionotifier-space&env=NEXT_PUBLIC_DEMO_MODE&envDefaults=%7B%22NEXT_PUBLIC_DEMO_MODE%22%3A%22true%22%7D)
+
+## Run the demo
+
+Use Node.js 22 or newer.
+
+```sh
+cp .env.example .env.local
+npm ci
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000). Submit a booking, mark it paid from the owner dashboard, and switch to the member area. Use the floating demo menu to simulate entry and exit punches or reset the local data. Demo state lives in the browser and requires no Supabase project or BioNotifier account.
+
+## Set up a live venue
+
+1. Create a dedicated Supabase project and apply both SQL migrations in `supabase/migrations/` in order. The schema protects member data with RLS and stores photos in a private bucket. The Realtime publication includes the aggregate occupancy count and dashboard changes.
+2. Set `NEXT_PUBLIC_DEMO_MODE=false`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` before building. Keep the Supabase secret key and all webhook and BioNotifier credentials on the server.
+3. Configure Supabase Auth email sign-in, including the site URL and allowed `/auth/callback` URLs. Create your owner's Auth account and add its user ID to `public.profiles` with `role = 'owner'`, `full_name`, and `phone`. Members sign in with their booking email to claim requests. Add a bookable slot under **Owner → Slots**.
+4. Register the eSSL terminal in [BioNotifier](https://bionotifier.in/docs). Use a device-manage API key for `BIONOTIFIER_API_KEY`, and copy the registered device ID to `BIONOTIFIER_DEVICE_ID`. Reserve PINs **800000–899999** for this venue on the device before enabling enrollment. Use a terminal that supports AI face-photo enrollment. A workspace with existing users should use a separate device or reserve a collision-free range in the migration.
+5. In BioNotifier, configure a signed punch webhook at `https://<app-host>/api/webhooks/bionotifier` and set the same secret in `BIONOTIFIER_WEBHOOK_SECRET`. Run **Owner → Devices → Test webhook** and check delivery in BioNotifier. Use separate entry and exit punch statuses on the terminal.
+6. For unattended enrollment, configure a scheduler to send `GET /api/devices/sync` every minute with `Authorization: Bearer <CRON_SECRET>`. The same queue can be advanced with **Sync pending devices**. Device user creation, photo delivery, and expiry timers go through the public BioNotifier API. A face punch from the configured terminal confirms sync.
+7. Set the optional Upstash Redis environment variables for per-IP and per-phone booking limits across instances. In-memory limits cover local development.
+
+[BioNotifier API reference](https://bionotifier.in/openapi.json) · [Supabase Next.js Auth setup](https://supabase.com/docs/guides/auth/server-side/nextjs)
+
+### Payments
+
+Use **Mark paid & enroll** for a cash or UPI payment you have verified. A payment integration can send normalized confirmation events to `POST /api/webhooks/payments`. Set `PAYMENTS_WEBHOOK_SECRET` and sign the unmodified request body with HMAC-SHA256 over `<unix-timestamp>.<raw-body>`, using hexadecimal encoding. Send the timestamp and signature in `X-Payment-Timestamp` and `X-Payment-Signature`. Sign retries with a fresh timestamp.
+
+```json
+{
+  "paymentId": "<payments.id UUID>",
+  "bookingId": "<bookings.id UUID>",
+  "providerRef": "<provider transaction ID>",
+  "status": "paid"
+}
+```
+
+Your payment bridge verifies the provider's event and checks the amount and currency against the app's payment row before forwarding. Auto-approval requires a paid booking, an auto-approve slot, and a verified member account. Hosted checkout depends on your payment provider.
+
+### Terminal verification
+
+Test the flow with your configured device before using the starter for access control. Book with a test member, record payment, confirm face enrollment, and check that an entry and exit update occupancy. Check expiry and revoke behavior on the terminal, including the offline case. Use BioNotifier to review device failures and restore access after a previously scheduled block has started. The QR preview is labeled **Pending (later)** until barrier QR verification is installed.
+
+### Development
+
+```sh
+npm test
+npm run lint
+npm run build
+```
+
+The UI uses Mantine components and the shared styles in `DESIGN.md`. Demo and live data enter the UI through `lib/data/`. Project skills in `.agents/skills/` cover BioNotifier, Supabase RLS and venue customization.
+
+The starter code is available under the [MIT License](LICENSE). BioNotifier names and logos are subject to the rights of their owners.

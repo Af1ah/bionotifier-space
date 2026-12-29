@@ -1,0 +1,345 @@
+@layer theme, base, mantine, components, utilities;
+
+@import "tailwindcss";
+@import "@mantine/core/styles.layer.css";
+@import "@mantine/notifications/styles.layer.css";
+
+:root {
+  --background: #ffffff;
+  --foreground: #111111;
+  --bn-hairline: rgba(17, 17, 17, 0.08);
+  --bn-amber: #ffba69;
+  --bn-amber-ink: #92400e;
+  --bn-red-ink: #b91c1c;
+  --bn-muted: #6b7280;
+
+  /* Motion curves (plans/001 & bio-lite DESIGN.md) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* UI duration scale (strictly under 300ms for non-modal UI) */
+  --duration-press: 160ms;
+  --duration-popover: 160ms;
+  --duration-dropdown: 200ms;
+  --duration-modal: 240ms;
+  --duration-drawer: 360ms;
+  --duration-toast: 400ms;
+}
+
+[data-mantine-color-scheme="dark"] {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --bn-hairline: rgba(255, 255, 255, 0.12);
+  --bn-amber-ink: #ffba69;
+  --bn-red-ink: #f87171;
+  --bn-muted: #a1a1aa;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+    --bn-hairline: rgba(255, 255, 255, 0.12);
+    --bn-amber-ink: #ffba69;
+    --bn-red-ink: #f87171;
+    --bn-muted: #a1a1aa;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+}
+
+/* Logo switching based on Mantine color scheme */
+.bn-logo-dark {
+  display: none;
+}
+
+.bn-logo-light {
+  display: block;
+}
+
+[data-mantine-color-scheme="dark"] .bn-logo-light {
+  display: none;
+}
+
+[data-mantine-color-scheme="dark"] .bn-logo-dark {
+  display: block;
+}
+
+/* Header & sidebar head centering */
+.bn-topbar {
+  min-height: 3.75rem;
+  display: flex;
+  align-items: center;
+}
+
+.bn-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Tabular numerals for zero layout shift on occupancy, timers, and currency */
+.bn-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Borderless hairline table (bio-lite DESIGN.md §3) */
+.bn-table-box {
+  width: 100%;
+}
+
+.bn-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.bn-table thead th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 0.75rem;
+  color: var(--bn-muted);
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--bn-hairline);
+  white-space: nowrap;
+}
+
+.bn-table thead th:first-child,
+.bn-table tbody td:first-child {
+  padding-left: 0;
+}
+
+.bn-table thead th:last-child,
+.bn-table tbody td:last-child {
+  padding-right: 0;
+}
+
+.bn-table tbody td {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--bn-hairline);
+  vertical-align: middle;
+}
+
+.bn-table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.bn-row-clickable {
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bn-row-clickable:hover {
+    background-color: rgba(128, 128, 128, 0.05);
+  }
+}
+
+/* Responsive desktop table vs mobile stacked list (breakpoint: 46rem) */
+.bn-desktop-table {
+  display: block;
+}
+
+.bn-mobile-list {
+  display: none;
+}
+
+@media (max-width: 46rem) {
+  .bn-desktop-table {
+    display: none;
+  }
+
+  .bn-mobile-list {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.bn-mobile-row {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--bn-hairline);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+/* Compact auto-filtering horizontal toolbar (bio-lite DESIGN.md §5) */
+.bn-toolbar-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9.5rem;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+@media (max-width: 46rem) {
+  .bn-toolbar-2 {
+    grid-template-columns: minmax(0, 1fr) 7.5rem;
+  }
+}
+
+.bn-toolbar-3 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem 9rem;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+@media (max-width: 46rem) {
+  .bn-toolbar-3 {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .bn-toolbar-3 > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Plain calm sentence-case status text (NO pills, NO colored dots) */
+.bn-state {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.bn-state-ok {
+  color: var(--foreground);
+}
+
+.bn-state-warn {
+  color: var(--bn-amber-ink);
+}
+
+.bn-state-err {
+  color: var(--bn-red-ink);
+}
+
+.bn-state-muted {
+  color: var(--bn-muted);
+}
+
+@keyframes bn-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Tactile press feedback for buttons, approve actions, and demo controls */
+.bn-pressable {
+  transition:
+    transform var(--duration-press) var(--ease-out),
+    background-color var(--duration-press) ease,
+    border-color var(--duration-press) ease,
+    color var(--duration-press) ease;
+}
+
+.bn-pressable:active {
+  transform: scale(0.97);
+}
+
+/* Peak Hours bar: GPU-composited scaleY with per-element custom property */
+.bn-bar {
+  height: 100%;
+  width: 100%;
+  transform-origin: bottom;
+  transform: scaleY(var(--bn-bar-ratio, 0.03));
+  transition: transform 250ms var(--ease-out);
+  will-change: transform;
+}
+
+/* Bottom-right Floating Demo Bar popover (trigger-anchored, never scale(0)) */
+.bn-popover-bottom-right {
+  transform-origin: bottom right;
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  transition:
+    transform 180ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+
+@starting-style {
+  .bn-popover-bottom-right {
+    opacity: 0;
+    transform: scale(0.95) translateY(6px);
+  }
+}
+
+/* /book step crossfade (blur capped at 2px) */
+.bn-step-enter {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out),
+    filter 200ms var(--ease-out);
+}
+
+@starting-style {
+  .bn-step-enter {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(2px);
+  }
+}
+
+/* Subtle confirmation settle (never scale(0)) */
+.bn-badge-icon-enter {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+@starting-style {
+  .bn-badge-icon-enter {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* Neutral hairline border on idle Mantine inputs/selects */
+.mantine-Input-input {
+  border-color: var(--bn-hairline);
+}
+
+/* Reduced motion: drop movement and blur, preserve opacity/color feedback */
+@media (prefers-reduced-motion: reduce) {
+  .bn-pressable:active {
+    transform: none;
+  }
+
+  .bn-bar {
+    transition: none;
+  }
+
+  .bn-popover-bottom-right,
+  .bn-step-enter,
+  .bn-badge-icon-enter {
+    animation: bn-fade 0.2s ease;
+    transform: none;
+    filter: none;
+  }
+}
+
+.bn-booking-slot {
+  border: 1px solid var(--bn-hairline);
+}
+
+.bn-booking-slot[data-checked] {
+  border-color: var(--mantine-color-text);
+}

@@ -1,0 +1,7 @@
+.env.local
+.env.*.local
+.aws
+.codex
+supabase/.temp
+.next
+node_modules
