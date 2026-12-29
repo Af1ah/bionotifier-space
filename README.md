@@ -64,7 +64,7 @@ Open [localhost:3000](http://localhost:3000). Submit a booking, mark it paid fro
 
 Use the device’s native validity or expiration rule wherever the terminal supports it. The membership end date appears under **Owner → Bookings → Memberships**. Set the terminal’s clock and time zone, apply the expiry to the user, and update it when the membership renews.
 
-- **eSSL and ZKTeco (ADMS).** On qualified firmware, enable expiration for the user on the physical terminal once. In the terminal or qualified BioNotifier operator workflow, set date-and-time validity using the terminal’s local time. The starter leaves this operator step to the venue.
+- **eSSL and ZKTeco (ADMS).** Set date-and-time validity using the terminal’s local time, either on the device or through a qualified BioNotifier operator workflow. Supported modern firmware can apply native expiry directly. Enable expiration on the user’s terminal profile only if that model and firmware require the extra step. Verify the saved validity and test the cutoff on the device.
 - **Matrix COSEC.** Use BioNotifier’s `set_user_validity` command with `user_id` and `expires_on` in `YYYY-MM-DD` format. Matrix uses a calendar date, so verify the exact cutoff on your terminal if memberships expire at a specific hour.
 
 If your eSSL model lacks native user expiration, BioNotifier supports scheduled blocking and unblocking as a fallback. Configure it in BioNotifier if you need it and verify the rule on the terminal. Review any existing timers when moving to native validity.
