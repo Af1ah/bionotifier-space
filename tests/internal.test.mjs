@@ -4,9 +4,9 @@ import crypto from "node:crypto";
 
 import {
   verifyBioNotifierSignature,
-  decodePunchDirection,
   buildIdempotencyKey,
 } from "../lib/bionotifier/signature.ts";
+import { createPunchDirectionResolver, decodePunchDirection } from "../lib/bionotifier/punch-direction.ts";
 import {
   LIST_PAGE_SIZE,
   MAX_LIST_LIMIT,
@@ -67,6 +67,18 @@ test("decodePunchDirection maps ADMS/Frappe codes accurately", () => {
   assert.equal(decodePunchDirection(1), "OUT");
   assert.equal(decodePunchDirection(2), "OUT");
   assert.equal(decodePunchDirection(5), "OUT");
+});
+
+test("dedicated readers override ambiguous punch codes and unconfigured readers stay out of occupancy", () => {
+  const resolve = createPunchDirectionResolver({ allowedIds: "30", entryIds: " 12 ", exitIds: "13, 14" });
+  assert.equal(resolve("12", 255), "IN");
+  assert.equal(resolve("13", 0), "OUT");
+  assert.equal(resolve("14", 255), "OUT");
+  assert.equal(resolve("30", 1), "OUT");
+  assert.equal(resolve("30", 255), null);
+  assert.equal(resolve("31", 0), null);
+  assert.throws(() => createPunchDirectionResolver({ entryIds: "12", exitIds: "12" }), /either entry or exit/);
+  assert.throws(() => createPunchDirectionResolver({}), /Configure the venue/);
 });
 
 test("buildIdempotencyKey satisfies BioNotifier length and charset rules", () => {

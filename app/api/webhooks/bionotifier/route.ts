@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { demoMode } from "@/lib/data/mode";
-import { decodePunchDirection, verifyBioNotifierSignature } from "@/lib/bionotifier/signature";
+import { verifyBioNotifierSignature } from "@/lib/bionotifier/signature";
+import { createPunchDirectionResolver } from "@/lib/bionotifier/punch-direction";
 
 const punchSchema = z.object({
   id: z.string().min(1),
@@ -57,26 +58,36 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ accepted: true, batch_id: batchId }, { status: 200 });
   }
 
-  const allowedDevices = new Set((process.env.BIONOTIFIER_PUNCH_DEVICE_IDS
-    || process.env.BIONOTIFIER_DEVICE_ID || "").split(",").map((id) => id.trim()).filter(Boolean));
-  if (!allowedDevices.size) {
-    return NextResponse.json({ error: "Configure the venue's punch devices." }, { status: 503 });
+  let directionFor: ReturnType<typeof createPunchDirectionResolver>;
+  try {
+    directionFor = createPunchDirectionResolver({
+      allowedIds: process.env.BIONOTIFIER_PUNCH_DEVICE_IDS || process.env.BIONOTIFIER_DEVICE_ID,
+      entryIds: process.env.BIONOTIFIER_ENTRY_DEVICE_IDS,
+      exitIds: process.env.BIONOTIFIER_EXIT_DEVICE_IDS,
+    });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Configure the venue's punch devices." },
+      { status: 503 });
   }
 
   try {
     const admin = createAdminSupabaseClient();
     const { error } = await admin.rpc("ingest_space_punches", {
       p_batch: batchId,
-      p_punches: punches.filter((punch) => allowedDevices.has(punch.device_id)).map((punch) => ({
-        external_punch_id: punch.id,
-        pin: punch.pin,
-        device_id: punch.device_id,
-        serial: punch.serial,
-        direction: decodePunchDirection(punch.status),
-        raw_status: punch.status,
-        verify: punch.verify,
-        punched_at: punch.at,
-      })),
+      p_punches: punches.flatMap((punch) => {
+        const direction = directionFor(punch.device_id, punch.status);
+        if (!direction) return [];
+        return [{
+          external_punch_id: punch.id,
+          pin: punch.pin,
+          device_id: punch.device_id,
+          serial: punch.serial,
+          direction,
+          raw_status: punch.status,
+          verify: punch.verify,
+          punched_at: punch.at,
+        }];
+      }),
     });
     if (error) throw error;
   } catch {

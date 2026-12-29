@@ -46,13 +46,6 @@ export function verifyBioNotifierSignature(params: {
   return valid ? { valid: true } : { valid: false, reason: "invalid_signature" };
 }
 
-/** Maps ADMS/Matrix punch status integer to space direction (Frappe/eSSL default) */
-export function decodePunchDirection(rawStatus: number): "IN" | "OUT" {
-  if (rawStatus === 0 || rawStatus === 3 || rawStatus === 4) return "IN";
-  if (rawStatus === 1 || rawStatus === 2 || rawStatus === 5) return "OUT";
-  return "IN";
-}
-
 /** Builds a valid BioNotifier Idempotency-Key (16–100 chars: [a-zA-Z0-9_-]) */
 export function buildIdempotencyKey(prefix: string, seed: string): string {
   const cleanPrefix = prefix.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "cmd";
