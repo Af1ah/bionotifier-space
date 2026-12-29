@@ -167,8 +167,8 @@ export function createSeedState(): DemoState {
       },
     ],
     payments: [
-      { id: "pay-101", bookingId: "bk-101", userId: "u-01", userName: "Rohan Nair", amount: 1800, currency: "INR", status: "paid", providerRef: "UPI-48392011", createdAt: daysFromNowIso(-26) },
-      { id: "pay-102", bookingId: "bk-102", userId: "u-pending-1", userName: "Aarav Menon", amount: 2400, currency: "INR", status: "paid", providerRef: "RZP-pay_98421", createdAt: hoursAgoIso(2) },
+      { id: "pay-101", bookingId: "bk-101", userId: "u-01", userName: "Rohan Nair", amount: 1800, currency: "INR", status: "paid", providerRef: "UPI-48392011", paidAt: daysFromNowIso(-26), createdAt: daysFromNowIso(-26) },
+      { id: "pay-102", bookingId: "bk-102", userId: "u-pending-1", userName: "Aarav Menon", amount: 2400, currency: "INR", status: "paid", providerRef: "RZP-pay_98421", paidAt: hoursAgoIso(2), createdAt: hoursAgoIso(2) },
       { id: "pay-103", bookingId: "bk-103", userId: "u-pending-2", userName: "Diya George", amount: 1600, currency: "INR", status: "pending", providerRef: null, createdAt: minsAgoIso(35) },
     ],
     accessLogs: [

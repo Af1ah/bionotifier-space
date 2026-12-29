@@ -114,6 +114,7 @@ export interface Payment {
   currency: "INR";
   status: PaymentStatus;
   providerRef: string | null;
+  paidAt?: string | null;
   createdAt: string;
 }
 

@@ -1,16 +1,26 @@
 "use client";
 
+import { useState } from "react";
 import { useSpaceState } from "@/lib/data/space";
 
-import { Box, Group, Stack, Text, Title } from "@mantine/core";
+import { Box, Button, Group, Stack, Text, Title } from "@mantine/core";
+import { PaymentReceipt } from "@/components/PaymentReceipt";
 import { RenewButton } from "@/components/RenewButton";
 import { StateText } from "@/components/StateText";
 
 export default function ClientPaymentsPage() {
   const state = useSpaceState();
+  const [receiptId, setReceiptId] = useState<string>();
 
   const payments = state.payments.filter((p) => p.userId === state.activeClientUserId);
   const canRenew = state.memberships.some((m) => m.userId === state.activeClientUserId && m.status !== "revoked");
+
+  const receipt = payments.find((payment) => payment.id === receiptId && payment.status === "paid");
+  const receiptBooking = state.bookings.find((booking) => booking.id === receipt?.bookingId);
+  const receiptSlot = state.slots.find((slot) => slot.id === receiptBooking?.slotId);
+  const receiptButton = (id: string) => (
+    <Button size="xs" variant="subtle" onClick={() => setReceiptId(id)}>View receipt</Button>
+  );
 
   return (
     <Stack gap="lg">
@@ -29,6 +39,7 @@ export default function ClientPaymentsPage() {
                 <th>Reference</th>
                 <th>Amount</th>
                 <th>Status</th>
+                <th aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
@@ -48,6 +59,7 @@ export default function ClientPaymentsPage() {
                   <td>
                     <StateText value={p.status} />
                   </td>
+                  <td style={{ textAlign: "right" }}>{p.status === "paid" && receiptButton(p.id)}</td>
                 </tr>
               ))}
             </tbody>
@@ -65,11 +77,20 @@ export default function ClientPaymentsPage() {
                   ₹{p.amount} · {p.providerRef ?? "Pending"}
                 </Text>
               </Stack>
-              <StateText value={p.status} />
+              <Stack align="flex-end" gap={4}>
+                <StateText value={p.status} />
+                {p.status === "paid" && receiptButton(p.id)}
+              </Stack>
             </div>
           ))}
         </div>
       </Box>
+      <PaymentReceipt
+        payment={receipt}
+        venueName={state.venueName}
+        slotName={receiptSlot?.name}
+        onClose={() => setReceiptId(undefined)}
+      />
     </Stack>
   );
 }

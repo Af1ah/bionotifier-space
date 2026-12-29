@@ -82,7 +82,7 @@ async function loadSpace(scope: Scope): Promise<SpaceState> {
       id: row.id, bookingId: row.booking_id, userId: row.user_id ?? "",
       userName: bookingsById.get(row.booking_id)?.full_name ?? "Member",
       amount: row.amount, currency: "INR", status: row.status,
-      providerRef: row.provider_ref, createdAt: row.created_at,
+      providerRef: row.provider_ref, paidAt: row.paid_at, createdAt: row.created_at,
     })),
     accessLogs: (logs ? logs.data ?? [] : []).map((row) => ({
       id: row.id, externalPunchId: row.external_punch_id, userId: row.user_id ?? "",

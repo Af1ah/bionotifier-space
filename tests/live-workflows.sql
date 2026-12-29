@@ -10,6 +10,7 @@ declare
   booking_id uuid := gen_random_uuid();
   slot_id uuid;
   payment_id uuid;
+  first_confirmation timestamptz;
   renewal_id uuid;
   entry_id text := gen_random_uuid()::text;
   exit_id text := gen_random_uuid()::text;
@@ -36,9 +37,16 @@ begin
   end;
 
   select id into strict payment_id from public.payments where payments.booking_id = workflow.booking_id and amount = 1200;
-  if not public.record_space_payment(payment_id, booking_id, 'test-' || payment_id, 'paid')
-    or not public.record_space_payment(payment_id, booking_id, 'test-' || payment_id, 'paid') then
-    raise exception 'Payment confirmation or retry failed';
+  if not public.record_space_payment(payment_id, booking_id, 'test-' || payment_id, 'paid') then
+    raise exception 'Payment confirmation failed';
+  end if;
+  select paid_at into strict first_confirmation from public.payments where id = payment_id;
+  if first_confirmation is null then raise exception 'Paid transaction has no confirmation time'; end if;
+  if not public.record_space_payment(payment_id, booking_id, 'test-' || payment_id, 'paid') then
+    raise exception 'Payment retry failed';
+  end if;
+  if (select paid_at from public.payments where id = payment_id) is distinct from first_confirmation then
+    raise exception 'Payment retry changed the original confirmation time';
   end if;
   if public.activate_booking(booking_id, true) <> 'awaiting_account' then
     raise exception 'A guest booking should await a verified account';

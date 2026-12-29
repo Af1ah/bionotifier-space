@@ -84,6 +84,8 @@ Use **Mark paid & enroll** for a cash or UPI payment you have verified. A paymen
 }
 ```
 
+Members can open or download a receipt from **Payments** once a payment is recorded. Receipts show the confirmation time when it is available.
+
 Your payment bridge verifies the provider's event and checks the amount and currency against the app's payment row before forwarding. Auto-approval requires a paid booking, an auto-approve slot, and a verified member account. Hosted checkout depends on your payment provider.
 
 ### Terminal verification
@@ -105,7 +107,7 @@ Run [the workflow check](tests/live-workflows.sql) in the SQL Editor of a migrat
 psql "$SPACE_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/live-workflows.sql
 ```
 
-The check uses synthetic accounts and rolls back its fixtures. It verifies capacity limits, payment retries, booking claims, renewal, row-level security, and how face punches affect device sync and occupancy.
+The check uses synthetic accounts and rolls back its fixtures. It verifies capacity limits, payment retries and confirmation times, booking claims, renewal, row-level security, and how face punches affect device sync and occupancy.
 
 ### Development
 

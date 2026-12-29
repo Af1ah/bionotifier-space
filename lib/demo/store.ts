@@ -207,6 +207,7 @@ export function createPublicBooking(input: {
     currency: slot.currency,
     status: slot.autoApprove ? "paid" : "pending",
     providerRef: slot.autoApprove ? `AUTO-${pin}` : null,
+    paidAt: slot.autoApprove ? now : null,
     createdAt: now,
   };
 
@@ -405,7 +406,10 @@ export function markPaymentPaidAndEnroll(paymentId: string) {
     ...s,
     payments: s.payments.map((p) =>
       p.id === paymentId
-        ? { ...p, status: "paid", providerRef: p.providerRef ?? `CASH-${Date.now().toString().slice(-6)}` }
+        ? {
+            ...p, status: "paid", providerRef: p.providerRef ?? `CASH-${Date.now().toString().slice(-6)}`,
+            paidAt: p.status === "paid" ? p.paidAt : new Date().toISOString(),
+          }
         : p
     ),
   }));
